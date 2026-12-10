@@ -1,0 +1,11 @@
+{
+  "name": "TinkuTab - TinkuGuarida",
+  "short_name": "TinkuTab",
+  "description": "Controlador PWA físico-digital para aulas escolares chilenas (optimizado 1280x720 M5Stack TAB5 y móvil).",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
+  "lang": "es-CL"
+}

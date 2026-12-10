@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tinkuaula-orquestador",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "api.tinkuguarida.app",
+      "custom_domain": true,
+      "zone_name": "tinkuguarida.app"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "PRIVACY_MODE": "strict-zero-pii"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AULA_ROOM",
+        "class_name": "AulaRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["AulaRoom"]
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tinkuguarida-db",
+      "database_id": "4ad98d63-e4b0-4f7e-8332-792a91ab5d58",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "ARTIFACTS",
+      "bucket_name": "tinkuguarida-artifacts"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "tinkuaula-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TinkuAula: Plataforma de orquestación físico-digital inversa (reverse phygital) para aulas escolares chilenas NT1 a 4.° Básico (MINEDUC).",
+  "packageManager": "pnpm@10.6.5",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev:worker": "pnpm --filter @tinkuaula/orquestador dev",
+    "dev:proyector": "pnpm --filter @tinkuaula/proyector-3d dev",
+    "dev:tinkutab": "pnpm --filter @tinkuaula/tinkutab dev",
+    "dev:observatorio": "pnpm --filter @tinkuaula/observatorio-utp dev",
+    "dev:bitacora": "pnpm --filter @tinkuaula/bitacora-tinku dev",
+    "build": "pnpm -r --workspace-concurrency=4 build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "pnpm": "^10.6.5",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  }
+}

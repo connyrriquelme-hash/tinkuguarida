@@ -1,0 +1,25 @@
+{
+  "name": "@tinkuaula/orquestador",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply tinkuguarida-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply tinkuguarida-db --remote",
+    "test": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tinkuaula/shared-schemas": "workspace:*",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250310.0",
+    "typescript": "^5.8.2",
+    "wrangler": "^4.10.0"
+  }
+}
