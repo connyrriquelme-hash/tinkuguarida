@@ -108,6 +108,10 @@ export function App() {
   const micCtxRef = useRef<AudioContext | null>(null);
 
   const areasForNivel = useMemo(() => getAreasForNivel(state.nivel), [state.nivel]);
+  const misionesForArea = useMemo(
+    () => getMisionesFor(state.nivel, state.areaId),
+    [state.nivel, state.areaId]
+  );
   const currentMission = useMemo(() => getMisionById(state.missionId), [state.missionId]);
   const totalCaptures = useMemo(
     () => MESAS_AULA.reduce((sum, m) => sum + state.tables[m].contributionsCount, 0),
@@ -693,6 +697,23 @@ export function App() {
               )}
             </div>
 
+            {/* Opciones ArUco esperadas de la experiencia activa */}
+            <div className="expected-aruco-row" aria-label="Tarjetas ArUco esperadas">
+              {currentMission.fichas.slice(0, 4).map((ficha) => (
+                <button
+                  key={ficha.markerId}
+                  type="button"
+                  className="expected-chip"
+                  onClick={() => emitMarkerCapture(ficha.markerId, "simulator", selectedMesa, 0, 1)}
+                  title={`Enviar ArUco #${ficha.markerId} desde ${MESA_DESIGN[selectedMesa].nombre}`}
+                >
+                  <span>{ficha.icono}</span>
+                  <strong>{ficha.etiqueta}</strong>
+                  <small>#{ficha.markerId}</small>
+                </button>
+              ))}
+            </div>
+
             {/* Obturador Grande con destello y vibración háptica */}
             <div className="shutter-bar">
               <div className="shutter-meta">
@@ -771,7 +792,7 @@ export function App() {
               </div>
             </div>
 
-            {/* Asignatura */}
+            {/* Asignatura y Selector de Experiencia / Actividad */}
             <div className="clase-group">
               <span className="clase-lbl">
                 {state.nivel === "NT1" || state.nivel === "NT2" ? "Núcleo BCEP" : "Asignatura"}
@@ -784,6 +805,23 @@ export function App() {
                 {areasForNivel.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.icono} {a.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="clase-group">
+              <span className="clase-lbl">
+                Experiencia / Actividad ({misionesForArea.length} disponibles)
+              </span>
+              <select
+                className="clase-select"
+                value={state.missionId}
+                onChange={(e) => emitMissionChange(state.nivel, state.areaId, e.target.value)}
+              >
+                {misionesForArea.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.titulo} · {m.oaCodigo}
                   </option>
                 ))}
               </select>

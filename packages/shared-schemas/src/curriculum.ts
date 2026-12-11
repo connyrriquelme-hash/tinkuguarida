@@ -74,6 +74,12 @@ export interface FichaManipulativa {
   colorHex: string;
 }
 
+export interface InstruccionesPorFase {
+  inicio: string;
+  exploracion: string;
+  cierre: string;
+}
+
 export interface MisionPedagogica {
   id: string;
   titulo: string;
@@ -84,6 +90,7 @@ export interface MisionPedagogica {
   sceneType: SceneType;
   consignaEstandar: string;
   consignaLecturaFacil: string[];
+  instruccionesPorFase?: InstruccionesPorFase;
   pictogramas: PictogramaPaso[];
   pistaUdl: string;
   fichas: FichaManipulativa[];
@@ -481,12 +488,12 @@ export const MISIONES_PEDAGOGICAS: readonly MisionPedagogica[] = [
     ],
     pistaUdl: "Pista: Pregunta en tu mesa quién quiere hablar primero y quién ayuda a mostrar la ficha.",
     fichas: [
-      { markerId: 24, etiqueta: "Escuchar con Respeto", icono: "👂", categoria: "acuerdo", valorNumerico: 20, efecto3D: "puente_norte", colorHex: "#10B981" },
-      { markerId: 25, etiqueta: "Compartir Materiales", icono: "🖍️", categoria: "acuerdo", valorNumerico: 20, efecto3D: "puente_centro", colorHex: "#3B82F6" },
-      { markerId: 26, etiqueta: "Esperar mi Turno", icono: "⏳", categoria: "acuerdo", valorNumerico: 15, efecto3D: "faro_calma", colorHex: "#F59E0B" },
-      { markerId: 27, etiqueta: "Ayudar a Otros", icono: "🫶", categoria: "acuerdo", valorNumerico: 20, efecto3D: "puente_sur", colorHex: "#EC4899" },
-      { markerId: 28, etiqueta: "Cuidar la Sala", icono: "🧹", categoria: "acuerdo", valorNumerico: 15, efecto3D: "plaza_limpia", colorHex: "#22C55E" },
-      { markerId: 29, etiqueta: "Celebrar Logros", icono: "🎊", categoria: "acuerdo", valorNumerico: 20, efecto3D: "fiesta_comunal", colorHex: "#8B5CF6" },
+      { markerId: 18, etiqueta: "Escuchar con Respeto", icono: "👂", categoria: "acuerdo", valorNumerico: 20, efecto3D: "puente_norte", colorHex: "#10B981" },
+      { markerId: 19, etiqueta: "Compartir Materiales", icono: "🖍️", categoria: "acuerdo", valorNumerico: 20, efecto3D: "puente_centro", colorHex: "#3B82F6" },
+      { markerId: 20, etiqueta: "Esperar mi Turno", icono: "⏳", categoria: "acuerdo", valorNumerico: 15, efecto3D: "faro_calma", colorHex: "#F59E0B" },
+      { markerId: 21, etiqueta: "Ayudar a Otros", icono: "🫶", categoria: "acuerdo", valorNumerico: 20, efecto3D: "puente_sur", colorHex: "#EC4899" },
+      { markerId: 22, etiqueta: "Cuidar la Sala", icono: "🧹", categoria: "acuerdo", valorNumerico: 15, efecto3D: "plaza_limpia", colorHex: "#22C55E" },
+      { markerId: 23, etiqueta: "Celebrar Logros", icono: "🎊", categoria: "acuerdo", valorNumerico: 20, efecto3D: "fiesta_comunal", colorHex: "#8B5CF6" },
     ],
   },
   {
@@ -723,12 +730,12 @@ export const MISIONES_PEDAGOGICAS: readonly MisionPedagogica[] = [
     ],
     pistaUdl: "Pista: Los colores cálidos (rojo, naranja, amarillo) contrastan con los fríos (azul, verde, violeta).",
     fichas: [
-      { markerId: 24, etiqueta: "Paleta Cálida", icono: "🔥", categoria: "color", valorNumerico: 20, efecto3D: "forma_roja", colorHex: "#EF4444" },
-      { markerId: 25, etiqueta: "Paleta Fría", icono: "❄️", categoria: "color", valorNumerico: 20, efecto3D: "forma_azul", colorHex: "#3B82F6" },
-      { markerId: 26, etiqueta: "Prisma Geométrico", icono: "🔷", categoria: "volumen", valorNumerico: 15, efecto3D: "escultura_prisma", colorHex: "#8B5CF6" },
-      { markerId: 27, etiqueta: "Esfera Orgánica", icono: "🟠", categoria: "volumen", valorNumerico: 15, efecto3D: "escultura_esfera", colorHex: "#F97316" },
-      { markerId: 28, etiqueta: "Trama Textil", icono: "🧶", categoria: "textura", valorNumerico: 15, efecto3D: "escultura_espiral", colorHex: "#EC4899" },
-      { markerId: 29, etiqueta: "Luz de Galería", icono: "💡", categoria: "composicion", valorNumerico: 15, efecto3D: "luz_galeria", colorHex: "#FACC15" },
+      { markerId: 18, etiqueta: "Paleta Cálida", icono: "🔥", categoria: "color", valorNumerico: 20, efecto3D: "forma_roja", colorHex: "#EF4444" },
+      { markerId: 19, etiqueta: "Paleta Fría", icono: "❄️", categoria: "color", valorNumerico: 20, efecto3D: "forma_azul", colorHex: "#3B82F6" },
+      { markerId: 20, etiqueta: "Prisma Geométrico", icono: "🔷", categoria: "volumen", valorNumerico: 15, efecto3D: "escultura_prisma", colorHex: "#8B5CF6" },
+      { markerId: 21, etiqueta: "Esfera Orgánica", icono: "🟠", categoria: "volumen", valorNumerico: 15, efecto3D: "escultura_esfera", colorHex: "#F97316" },
+      { markerId: 22, etiqueta: "Trama Textil", icono: "🧶", categoria: "textura", valorNumerico: 15, efecto3D: "escultura_espiral", colorHex: "#EC4899" },
+      { markerId: 23, etiqueta: "Luz de Galería", icono: "💡", categoria: "composicion", valorNumerico: 15, efecto3D: "luz_galeria", colorHex: "#FACC15" },
     ],
   },
   {
@@ -843,12 +850,12 @@ export const MISIONES_PEDAGOGICAS: readonly MisionPedagogica[] = [
     ],
     pistaUdl: "Pista: Todas las estaciones se pueden adaptar sentado o de pie según la necesidad de cada estudiante.",
     fichas: [
-      { markerId: 24, etiqueta: "Equilibrio 10 seg", icono: "🦩", categoria: "estabilidad", valorNumerico: 20, efecto3D: "estacion_equilibrio", colorHex: "#EC4899" },
-      { markerId: 25, etiqueta: "Estiramiento Alto", icono: "🙆", categoria: "movilidad", valorNumerico: 15, efecto3D: "estacion_alas", colorHex: "#3B82F6" },
-      { markerId: 26, etiqueta: "Coordinación Cruzada", icono: "✨", categoria: "coordinacion", valorNumerico: 20, efecto3D: "estacion_giro", colorHex: "#8B5CF6" },
-      { markerId: 27, etiqueta: "Pulso Activo", icono: "❤️", categoria: "cardio", valorNumerico: 20, efecto3D: "estacion_marcha", colorHex: "#DC2626" },
-      { markerId: 28, etiqueta: "Hidratación", icono: "💧", categoria: "habito", valorNumerico: 15, efecto3D: "onda_fresca", colorHex: "#0EA5E9" },
-      { markerId: 29, etiqueta: "Respiración Final", icono: "🧘", categoria: "calma", valorNumerico: 15, efecto3D: "respiracion_azul", colorHex: "#10B981" },
+      { markerId: 18, etiqueta: "Equilibrio 10 seg", icono: "🦩", categoria: "estabilidad", valorNumerico: 20, efecto3D: "estacion_equilibrio", colorHex: "#EC4899" },
+      { markerId: 19, etiqueta: "Estiramiento Alto", icono: "🙆", categoria: "movilidad", valorNumerico: 15, efecto3D: "estacion_alas", colorHex: "#3B82F6" },
+      { markerId: 20, etiqueta: "Coordinación Cruzada", icono: "✨", categoria: "coordinacion", valorNumerico: 20, efecto3D: "estacion_giro", colorHex: "#8B5CF6" },
+      { markerId: 21, etiqueta: "Pulso Activo", icono: "❤️", categoria: "cardio", valorNumerico: 20, efecto3D: "estacion_marcha", colorHex: "#DC2626" },
+      { markerId: 22, etiqueta: "Hidratación", icono: "💧", categoria: "habito", valorNumerico: 15, efecto3D: "onda_fresca", colorHex: "#0EA5E9" },
+      { markerId: 23, etiqueta: "Respiración Final", icono: "🧘", categoria: "calma", valorNumerico: 15, efecto3D: "respiracion_azul", colorHex: "#10B981" },
     ],
   },
   {
@@ -881,7 +888,421 @@ export const MISIONES_PEDAGOGICAS: readonly MisionPedagogica[] = [
       { markerId: 17, etiqueta: "Rainbow · Arcoíris", icono: "🌈", categoria: "nature", valorNumerico: 20, efecto3D: "arcoiris_final", colorHex: "#EC4899" },
     ],
   },
+
+  // === 12 NUEVAS EXPERIENCIAS PEDAGÓGICAS MINEDUC (NT1 A 4.° BÁSICO) ===
+  {
+    id: "nt1-entorno-humedal-costero",
+    titulo: "Guardianes del Humedal Costero",
+    niveles: ["NT1"],
+    areaId: "exploracion_entorno_natural",
+    oaCodigo: "BCEP · NT1 · OA 6 y OA 8",
+    oaDescripcion: "Establecer relaciones de semejanzas y diferencias de animales y plantas del humedal costero chileno, practicando acciones de cuidado del agua.",
+    sceneType: "bioma_ecosistema",
+    consignaEstandar: "En cada mesa elijan una tarjeta del humedal costero para proteger el agua y despertar a sus habitantes en la pizarra 3D.",
+    consignaLecturaFacil: [
+      "1. Mira los seres vivos del humedal.",
+      "2. Dibuja en tu Bitácora cómo cuidar el agua.",
+      "3. Escanea tu tarjeta ArUco con la profe.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Observamos el humedal costero en la pizarra y nombramos qué animales y plantas viven cerca del agua.",
+      exploracion: "Cada mesa elige una tarjeta del humedal, dibuja su cuidado en la Bitácora y la escanea con TinkuTab.",
+      cierre: "Comentamos en ronda qué tarjeta ayudó más a mantener vivo nuestro humedal costero.",
+    },
+    pictogramas: [
+      { icono: "🦢", etiqueta: "Garza Blanca" },
+      { icono: "🐸", etiqueta: "Rana Chilena" },
+      { icono: "🌾", etiqueta: "Junco y Totora" },
+      { icono: "💧", etiqueta: "Agua Limpia" },
+    ],
+    pistaUdl: "Pista: Recuerda que los juncos y la totora protegen los nidos de la garza y el agua limpia cuida a la rana chilena.",
+    fichas: [
+      { markerId: 0, etiqueta: "Garza Blanca", icono: "🦢", categoria: "fauna", valorNumerico: 25, efecto3D: "activar_fauna", colorHex: "#1D6FA5" },
+      { markerId: 1, etiqueta: "Rana Chilena", icono: "🐸", categoria: "fauna", valorNumerico: 25, efecto3D: "activar_fauna", colorHex: "#2A7B5C" },
+      { markerId: 2, etiqueta: "Junco y Totora", icono: "🌾", categoria: "flora", valorNumerico: 25, efecto3D: "plantar_arbol", colorHex: "#C97A16" },
+      { markerId: 3, etiqueta: "Agua Limpia", icono: "💧", categoria: "elemento", valorNumerico: 25, efecto3D: "lluvia_suave", colorHex: "#56B4E9" },
+    ],
+  },
+  {
+    id: "nt1-mat-tesoros-naturaleza",
+    titulo: "Clasificamos Tesoros de la Naturaleza",
+    niveles: ["NT1"],
+    areaId: "pensamiento_matematico",
+    oaCodigo: "BCEP · NT1 · OA 2 y OA 6",
+    oaDescripcion: "Experimentar con objetos concretos comparando atributos de tamaño (grande/pequeño) y cuantificadores (mucho/poco).",
+    sceneType: "laboratorio_numerico",
+    consignaEstandar: "Observen los tesoros naturales de su mesa, comparen cantidades o tamaños y muestren la tarjeta que mejor describe su grupo.",
+    consignaLecturaFacil: [
+      "1. Mira los tesoros sobre tu mesa.",
+      "2. Compara si hay mucho, poco, grande o pequeño.",
+      "3. Escanea tu tarjeta para sumarla a la balanza 3D.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Comparamos en voz alta colecciones de hojas y piedras: ¿dónde hay mucho y dónde hay poco?",
+      exploracion: "En mesa agrupan elementos en su Bitácora y eligen la tarjeta ArUco de cantidad o tamaño.",
+      cierre: "Revisamos las Polaroid de todas las mesas para celebrar cómo clasificamos nuestros tesoros.",
+    },
+    pictogramas: [
+      { icono: "🧺", etiqueta: "Mucho" },
+      { icono: "🍃", etiqueta: "Poco" },
+      { icono: "🪨", etiqueta: "Grande" },
+      { icono: "🌱", etiqueta: "Pequeño" },
+    ],
+    pistaUdl: "Pista: Pon dos tesoros lado a lado en la mesa para ver con claridad cuál es grande y cuál es pequeño.",
+    fichas: [
+      { markerId: 4, etiqueta: "Mucho", icono: "🧺", categoria: "cantidad", valorNumerico: 25, efecto3D: "torre_10", colorHex: "#E69F00" },
+      { markerId: 5, etiqueta: "Poco", icono: "🍃", categoria: "cantidad", valorNumerico: 25, efecto3D: "bloque_2", colorHex: "#2A7B5C" },
+      { markerId: 6, etiqueta: "Grande", icono: "🪨", categoria: "tamano", valorNumerico: 25, efecto3D: "bloque_5", colorHex: "#1D6FA5" },
+      { markerId: 7, etiqueta: "Pequeño", icono: "🌱", categoria: "tamano", valorNumerico: 25, efecto3D: "bloque_1", colorHex: "#8E5EC6" },
+    ],
+  },
+  {
+    id: "nt2-leng-sonidos-bosque",
+    titulo: "Sonidos Iniciales del Bosque Nativo",
+    niveles: ["NT2"],
+    areaId: "lenguaje_verbal",
+    oaCodigo: "BCEP · NT2 · OA 3",
+    oaDescripcion: "Descubrir en contextos lúdicos atributos fonológicos de palabras conocidas, identificando sonidos iniciales vocálicos.",
+    sceneType: "teatro_cuentos",
+    consignaEstandar: "Escuchen con atención el sonido inicial de cada palabra del bosque y escaneen la tarjeta vocal que corresponde.",
+    consignaLecturaFacil: [
+      "1. Di la palabra en voz alta con tu mesa.",
+      "2. Alarga la primera vocal (AAAA-raucaria).",
+      "3. Escanea la vocal correcta en TinkuTab.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Jugamos al eco del bosque repitiendo los sonidos iniciales A, E, O y U.",
+      exploracion: "Cada mesa dibuja en su Bitácora un objeto que comience con su vocal y escanea su tarjeta ArUco.",
+      cierre: "Escuchamos juntas las palabras creadas por las 6 mesas en el escenario de cuentos 3D.",
+    },
+    pictogramas: [
+      { icono: "🌲", etiqueta: "A · Araucaria" },
+      { icono: "⭐", etiqueta: "E · Estrella" },
+      { icono: "🦪", etiqueta: "O · Ostra" },
+      { icono: "🍇", etiqueta: "U · Uva" },
+    ],
+    pistaUdl: "Pista: Escucha la forma de tu boca al decir el primer sonido de la palabra antes de elegir la ficha.",
+    fichas: [
+      { markerId: 8, etiqueta: "Vocal A - Araucaria", icono: "🌲", categoria: "vocal", valorNumerico: 25, efecto3D: "letra_brillante", colorHex: "#2A7B5C" },
+      { markerId: 9, etiqueta: "Vocal E - Estrella", icono: "⭐", categoria: "vocal", valorNumerico: 25, efecto3D: "estrella_cuento", colorHex: "#E69F00" },
+      { markerId: 10, etiqueta: "Vocal O - Ostra", icono: "🦪", categoria: "vocal", valorNumerico: 25, efecto3D: "cambio_clima", colorHex: "#1D6FA5" },
+      { markerId: 11, etiqueta: "Vocal U - Uva", icono: "🍇", categoria: "vocal", valorNumerico: 25, efecto3D: "arcoiris_final", colorHex: "#8E5EC6" },
+    ],
+  },
+  {
+    id: "nt2-conv-acuerdos-ronda",
+    titulo: "Acuerdos de Nuestra Ronda",
+    niveles: ["NT2"],
+    areaId: "convivencia_ciudadania",
+    oaCodigo: "BCEP · NT2 · OA 5 y OA 6",
+    oaDescripcion: "Aplicar estrategias pacíficas frente a la resolución de conflictos cotidianos y respetar acuerdos establecidos en grupo.",
+    sceneType: "mapa_chile_pueblos",
+    consignaEstandar: "Conversen en su mesa qué acuerdo hace más feliz nuestra ronda de hoy y escaneen su tarjeta para iluminar nuestra comunidad.",
+    consignaLecturaFacil: [
+      "1. Escucha a tus compañeros de mesa.",
+      "2. Elijan un acuerdo de buen trato.",
+      "3. Escanea tu tarjeta para sumar el acuerdo.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Recordamos cómo nos sentimos cuando todos nos escuchamos y cuidamos en la sala.",
+      exploracion: "Cada mesa escoge un acuerdo en su Bitácora, lo representa con un dibujo y lo escanea.",
+      cierre: "Leemos nuestros acuerdos en voz alta y celebramos el compromiso de toda la sala.",
+    },
+    pictogramas: [
+      { icono: "👂", etiqueta: "Escucho" },
+      { icono: "🖍️", etiqueta: "Comparto" },
+      { icono: "🙋", etiqueta: "Pido Turno" },
+      { icono: "🤝", etiqueta: "Ayudo" },
+    ],
+    pistaUdl: "Pista: Practica levantar la mano y mirar a quien habla antes de elegir la tarjeta de tu mesa.",
+    fichas: [
+      { markerId: 12, etiqueta: "Escucho con Atención", icono: "👂", categoria: "acuerdo", valorNumerico: 25, efecto3D: "puente_norte", colorHex: "#1D6FA5" },
+      { markerId: 13, etiqueta: "Comparto Material", icono: "🖍️", categoria: "acuerdo", valorNumerico: 25, efecto3D: "puente_centro", colorHex: "#D95D39" },
+      { markerId: 14, etiqueta: "Pido Turno", icono: "🙋", categoria: "acuerdo", valorNumerico: 25, efecto3D: "faro_calma", colorHex: "#E69F00" },
+      { markerId: 15, etiqueta: "Ayudo a mi Grupo", icono: "🤝", categoria: "acuerdo", valorNumerico: 25, efecto3D: "puente_sur", colorHex: "#2A7B5C" },
+    ],
+  },
+  {
+    id: "1b-leng-fabrica-silabas",
+    titulo: "Fábrica de Sílabas y Palabras Vivas",
+    niveles: ["1B"],
+    areaId: "lenguaje_comunicacion",
+    oaCodigo: "MINEDUC · LE01 OA 3 y OA 13",
+    oaDescripcion: "Identificar los sonidos que componen las palabras (conciencia fonológica), separando y combinando sílabas para escribir palabras y oraciones breves.",
+    sceneType: "teatro_cuentos",
+    consignaEstandar: "Aplaudan las sílabas de la palabra escrita en su Bitácora Tinku y escaneen la tarjeta ArUco que representa su construcción.",
+    consignaLecturaFacil: [
+      "1. Lee la palabra en tu hoja.",
+      "2. Cuenta las sílabas con palmas.",
+      "3. Escanea tu tarjeta para activar el teatro 3D.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Calentamos palmas separando en sílabas nombres de animales chilenos.",
+      exploracion: "Escriben en el renglón imprenta ancho su palabra u oración corta y escanean la tarjeta correspondiente.",
+      cierre: "Compartimos en pizarra las palabras vivas creadas por cada mesa.",
+    },
+    pictogramas: [
+      { icono: "🔤", etiqueta: "Sílaba Directa" },
+      { icono: "👏", etiqueta: "2 Sílabas" },
+      { icono: "🥁", etiqueta: "3 Sílabas" },
+      { icono: "✍️", etiqueta: "Oración Corta" },
+    ],
+    pistaUdl: "Pista: Da un aplauso suave por cada golpe de voz: ma-no (2 sílabas), pu-dú (2 sílabas), có-ndor (2 sílabas).",
+    fichas: [
+      { markerId: 16, etiqueta: "Sílaba Directa", icono: "🔤", categoria: "fonologia", valorNumerico: 25, efecto3D: "letra_brillante", colorHex: "#1D6FA5" },
+      { markerId: 17, etiqueta: "2 Sílabas", icono: "👏", categoria: "silaba", valorNumerico: 25, efecto3D: "actor_zorro", colorHex: "#E69F00" },
+      { markerId: 18, etiqueta: "3 Sílabas", icono: "🥁", categoria: "silaba", valorNumerico: 25, efecto3D: "estrella_cuento", colorHex: "#8E5EC6" },
+      { markerId: 19, etiqueta: "Oración Corta", icono: "✍️", categoria: "escritura", valorNumerico: 25, efecto3D: "arcoiris_final", colorHex: "#2A7B5C" },
+    ],
+  },
+  {
+    id: "1b-mat-componemos-hasta-20",
+    titulo: "Componemos hasta el 20 en Equipo",
+    niveles: ["1B"],
+    areaId: "matematica",
+    oaCodigo: "MINEDUC · MA01 OA 6 y OA 9",
+    oaDescripcion: "Componer y descomponer números del 0 al 20 de manera aditiva en forma concreta, pictórica y simbólica.",
+    sceneType: "laboratorio_numerico",
+    consignaEstandar: "Resuelvan el reto numérico en su mesa usando bloques o dibujos en la Bitácora y escaneen la tarjeta que muestra su resultado.",
+    consignaLecturaFacil: [
+      "1. Cuenta hasta 10 para formar una decena.",
+      "2. Revisa cuánto falta, sobra o cuál es el doble.",
+      "3. Escanea tu tarjeta para equilibrar el laboratorio 3D.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Activamos el conteo rápido hasta 20 formando una decena exacta con los dedos y fichas.",
+      exploracion: "Cada mesa resuelve su descomposición en papel y valida su respuesta escaneando la tarjeta ArUco.",
+      cierre: "Comparamos estrategias entre mesas para ver distintas formas de llegar al mismo número.",
+    },
+    pictogramas: [
+      { icono: "🔟", etiqueta: "Decena 10" },
+      { icono: "➕", etiqueta: "Faltan 2" },
+      { icono: "➖", etiqueta: "Sobra 1" },
+      { icono: "👯", etiqueta: "Doble" },
+    ],
+    pistaUdl: "Pista: Encierra un grupo de 10 puntos en tu Bitácora para ver enseguida cuántos quedan afuera.",
+    fichas: [
+      { markerId: 20, etiqueta: "Decena Exacta 10", icono: "🔟", categoria: "decena", valorNumerico: 10, efecto3D: "torre_10", colorHex: "#1D6FA5" },
+      { markerId: 21, etiqueta: "Faltan 2", icono: "➕", categoria: "calculo", valorNumerico: 2, efecto3D: "bloque_2", colorHex: "#D95D39" },
+      { markerId: 22, etiqueta: "Sobra 1", icono: "➖", categoria: "calculo", valorNumerico: 1, efecto3D: "bloque_1", colorHex: "#E69F00" },
+      { markerId: 23, etiqueta: "Doble del Número", icono: "👯", categoria: "calculo", valorNumerico: 20, efecto3D: "torre_20", colorHex: "#2A7B5C" },
+    ],
+  },
+  {
+    id: "2b-cn-mariposa-maiten",
+    titulo: "Ciclo de Vida de la Mariposa del Maitén",
+    niveles: ["2B"],
+    areaId: "ciencias_naturales",
+    oaCodigo: "MINEDUC · CN02 OA 3",
+    oaDescripcion: "Observar y comparar las características de las etapas del ciclo de vida de distintos animales, incluyendo insectos nativos.",
+    sceneType: "bioma_ecosistema",
+    consignaEstandar: "Ordenen en su Bitácora las etapas de metamorfosis de la mariposa del maitén y escaneen la etapa que representa su mesa.",
+    consignaLecturaFacil: [
+      "1. Observa cómo cambia la mariposa al crecer.",
+      "2. Dibuja y escribe el nombre de tu etapa.",
+      "3. Escanea la tarjeta para completar el ciclo vivo.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Descubrimos cómo nace y se transforma la mariposa nativa del maitén en nuestros bosques.",
+      exploracion: "Cada mesa investiga y dibuja una etapa del ciclo en su Bitácora y la activa con TinkuTab.",
+      cierre: "Verificamos entre todo el curso el orden correcto: Huevo → Oruga → Crisálida → Mariposa Adulta.",
+    },
+    pictogramas: [
+      { icono: "🥚", etiqueta: "Huevo en Hoja" },
+      { icono: "🐛", etiqueta: "Oruga" },
+      { icono: "🫛", etiqueta: "Crisálida" },
+      { icono: "🦋", etiqueta: "Mariposa Adulta" },
+    ],
+    pistaUdl: "Pista: Recuerda que antes de tener alas, la oruga se protege dentro de una crisálida.",
+    fichas: [
+      { markerId: 0, etiqueta: "Huevo en Hoja", icono: "🥚", categoria: "etapa1", valorNumerico: 25, efecto3D: "plantar_arbol", colorHex: "#2A7B5C" },
+      { markerId: 1, etiqueta: "Oruga", icono: "🐛", categoria: "etapa2", valorNumerico: 25, efecto3D: "nutrir_suelo", colorHex: "#E69F00" },
+      { markerId: 2, etiqueta: "Crisálida", icono: "🫛", categoria: "etapa3", valorNumerico: 25, efecto3D: "sol_calido", colorHex: "#C97A16" },
+      { markerId: 3, etiqueta: "Mariposa Adulta", icono: "🦋", categoria: "etapa4", valorNumerico: 25, efecto3D: "polinizar", colorHex: "#8E5EC6" },
+    ],
+  },
+  {
+    id: "2b-hist-pueblos-territorios",
+    titulo: "Pueblos Originarios y sus Territorios",
+    niveles: ["2B"],
+    areaId: "historia_geografia",
+    oaCodigo: "MINEDUC · HI02 OA 1 y OA 10",
+    oaDescripcion: "Describir los modos de vida de algunos pueblos originarios de Chile y ubicar sus territorios en las distintas zonas geográficas.",
+    sceneType: "mapa_chile_pueblos",
+    consignaEstandar: "Relacionen el paisaje, vivienda y modo de vida en su Bitácora Tinku y escaneen el territorio que corresponde a su mesa.",
+    consignaLecturaFacil: [
+      "1. Ubica el paisaje de Chile en tu mapa.",
+      "2. Escribe qué pueblo originario habita allí.",
+      "3. Escanea tu tarjeta de territorio en TinkuTab.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Recorremos el mapa de Chile de norte a sur y hacia el océano Pacífico reconociendo sus paisajes.",
+      exploracion: "En cada mesa describen un territorio y sus aportes culturales, luego escanean la tarjeta ArUco.",
+      cierre: "Comentamos en pizarra cómo la diversidad geográfica inspiró distintos modos de vida en Chile.",
+    },
+    pictogramas: [
+      { icono: "🦙", etiqueta: "Zona Norte" },
+      { icono: "🌲", etiqueta: "Centro-Sur" },
+      { icono: "🛶", etiqueta: "Canales Australes" },
+      { icono: "🗿", etiqueta: "Rapa Nui" },
+    ],
+    pistaUdl: "Pista: Fíjate en el clima y los recursos (altiplano, bosques, canales o isla) para identificar el territorio.",
+    fichas: [
+      { markerId: 4, etiqueta: "Zona Norte", icono: "🦙", categoria: "territorio", valorNumerico: 25, efecto3D: "hito_norte", colorHex: "#C97A16" },
+      { markerId: 5, etiqueta: "Zona Centro-Sur", icono: "🌲", categoria: "territorio", valorNumerico: 25, efecto3D: "hito_sur", colorHex: "#2A7B5C" },
+      { markerId: 6, etiqueta: "Canales Australes", icono: "🛶", categoria: "territorio", valorNumerico: 25, efecto3D: "hito_austral", colorHex: "#1D6FA5" },
+      { markerId: 7, etiqueta: "Rapa Nui", icono: "🗿", categoria: "territorio", valorNumerico: 25, efecto3D: "hito_insular", colorHex: "#8E5EC6" },
+    ],
+  },
+  {
+    id: "3b-cn-cadenas-costa",
+    titulo: "Cadenas Alimentarias de la Costa Chilena",
+    niveles: ["3B"],
+    areaId: "ciencias_naturales",
+    oaCodigo: "MINEDUC · CN03 OA 4 / CN04 OA 3",
+    oaDescripcion: "Reconocer la importancia de las plantas y organismos productores, consumidores y descomponedores en cadenas alimentarias del ecosistema costero.",
+    sceneType: "bioma_ecosistema",
+    consignaEstandar: "Representen en su Bitácora el flujo de energía de la costa chilena y escaneen el eslabón trófico asignado a su mesa.",
+    consignaLecturaFacil: [
+      "1. Identifica quién produce su propio alimento.",
+      "2. Dibuja las flechas de energía en tu Bitácora.",
+      "3. Escanea tu rol en la cadena alimentaria.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Observamos organismos de la costa chilena (algas, erizos, lobos marinos, bacterias) y preguntamos cómo circula la energía.",
+      exploracion: "Cada mesa construye su esquema mixto en la Bitácora y escanea su tarjeta de eslabón trófico.",
+      cierre: "Analizamos qué ocurriría en el bioma costero si desaparece uno de los cuatro eslabones.",
+    },
+    pictogramas: [
+      { icono: "🌿", etiqueta: "Productor" },
+      { icono: "🐚", etiqueta: "Herbívoro" },
+      { icono: "🦭", etiqueta: "Carnívoro" },
+      { icono: "🍄", etiqueta: "Descomponedor" },
+    ],
+    pistaUdl: "Pista: Toda cadena comienza con un productor (algas o plantas) que capta la energía del sol.",
+    fichas: [
+      { markerId: 8, etiqueta: "Productor", icono: "🌿", categoria: "trofico", valorNumerico: 25, efecto3D: "plantar_arbol", colorHex: "#2A7B5C" },
+      { markerId: 9, etiqueta: "Herbívoro", icono: "🐚", categoria: "trofico", valorNumerico: 25, efecto3D: "activar_fauna", colorHex: "#E69F00" },
+      { markerId: 10, etiqueta: "Carnívoro", icono: "🦭", categoria: "trofico", valorNumerico: 25, efecto3D: "lluvia_suave", colorHex: "#D95D39" },
+      { markerId: 11, etiqueta: "Descomponedor", icono: "🍄", categoria: "trofico", valorNumerico: 25, efecto3D: "nutrir_suelo", colorHex: "#8E5EC6" },
+    ],
+  },
+  {
+    id: "3b-mat-multiplicacion-matrices",
+    titulo: "Desafíos de Multiplicación en Matrices",
+    niveles: ["3B"],
+    areaId: "matematica",
+    oaCodigo: "MINEDUC · MA03 OA 8",
+    oaDescripcion: "Demostrar que comprenden las tablas de multiplicar expresando la multiplicación como suma iterada, grupos iguales y matrices de filas por columnas.",
+    sceneType: "laboratorio_numerico",
+    consignaEstandar: "Modelen el desafío multiplicativo en su Bitácora Tinku y escaneen la estrategia que utilizó su mesa para resolverlo.",
+    consignaLecturaFacil: [
+      "1. Dibuja filas y columnas iguales en tu hoja.",
+      "2. Comprueba con una suma repetida.",
+      "3. Escanea tu estrategia para sumarla al laboratorio 3D.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Planteamos un desafío cotidiano de la escuela: ¿cuántas sillas hay en 4 filas de 6 puestos?",
+      exploracion: "Cada mesa representa la multiplicación en pauta mixta y escanea la tarjeta de su estrategia.",
+      cierre: "Contrastamos las Polaroid de las mesas mostrando que grupos iguales, suma iterada y matrices dan el mismo producto.",
+    },
+    pictogramas: [
+      { icono: "🧺", etiqueta: "Grupos Iguales" },
+      { icono: "➕", etiqueta: "Suma Iterada" },
+      { icono: "▦", etiqueta: "Matriz" },
+      { icono: "✅", etiqueta: "Resuelto" },
+    ],
+    pistaUdl: "Pista: Cuenta cuántas filas horizontales y cuántas columnas verticales dibujaste para escribir la multiplicación.",
+    fichas: [
+      { markerId: 12, etiqueta: "Grupos Iguales", icono: "🧺", categoria: "estrategia", valorNumerico: 25, efecto3D: "bloque_5", colorHex: "#E69F00" },
+      { markerId: 13, etiqueta: "Suma Iterada", icono: "➕", categoria: "estrategia", valorNumerico: 25, efecto3D: "torre_10", colorHex: "#1D6FA5" },
+      { markerId: 14, etiqueta: "Matriz Filas x Columnas", icono: "▦", categoria: "estrategia", valorNumerico: 25, efecto3D: "placa_50", colorHex: "#8E5EC6" },
+      { markerId: 15, etiqueta: "Problema Resuelto", icono: "✅", categoria: "cierre", valorNumerico: 25, efecto3D: "placa_100", colorHex: "#2A7B5C" },
+    ],
+  },
+  {
+    id: "4b-hist-recursos-territorio",
+    titulo: "Recursos Naturales y Cuidado del Territorio",
+    niveles: ["4B"],
+    areaId: "historia_geografia",
+    oaCodigo: "MINEDUC · HI04 OA 9",
+    oaDescripcion: "Reconocer y ubicar los principales recursos naturales de América y Chile, distinguiendo entre renovables y no renovables y proponiendo medidas de cuidado sustentable.",
+    sceneType: "mapa_chile_pueblos",
+    consignaEstandar: "Analicen el caso territorial de su Bitácora, clasifiquen el recurso natural y escaneen su propuesta de cuidado responsable.",
+    consignaLecturaFacil: [
+      "1. Identifica si el recurso se renueva o se agota.",
+      "2. Propón una acción sustentable en tu Bitácora.",
+      "3. Escanea tu tarjeta para iluminar el mapa 3D.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Revisamos ejemplos de recursos de Chile (bosques, agua, cobre, litio) y debatimos cuáles se regeneran y cuáles no.",
+      exploracion: "En mesa clasifican el recurso asignado, redactan una propuesta sustentable y escanean su tarjeta ArUco.",
+      cierre: "Sintetizamos en un compromiso grupal cómo proteger el territorio desde nuestra escuela.",
+    },
+    pictogramas: [
+      { icono: "🌱", etiqueta: "Renovable" },
+      { icono: "⛏️", etiqueta: "No Renovable" },
+      { icono: "♻️", etiqueta: "Sustentable" },
+      { icono: "🛡️", etiqueta: "Protección" },
+    ],
+    pistaUdl: "Pista: Un recurso renovable puede regenerarse en la naturaleza si lo usamos con respeto y sin sobreexplotarlo.",
+    fichas: [
+      { markerId: 16, etiqueta: "Recurso Renovable", icono: "🌱", categoria: "clasificacion", valorNumerico: 25, efecto3D: "hito_sur", colorHex: "#2A7B5C" },
+      { markerId: 17, etiqueta: "No Renovable", icono: "⛏️", categoria: "clasificacion", valorNumerico: 25, efecto3D: "hito_norte", colorHex: "#D95D39" },
+      { markerId: 18, etiqueta: "Uso Sustentable", icono: "♻️", categoria: "accion", valorNumerico: 25, efecto3D: "hito_centro", colorHex: "#1D6FA5" },
+      { markerId: 19, etiqueta: "Acción de Protección", icono: "🛡️", categoria: "accion", valorNumerico: 25, efecto3D: "brujula_activa", colorHex: "#8E5EC6" },
+    ],
+  },
+  {
+    id: "4b-leng-detectives-informativo",
+    titulo: "Detectives del Texto Informativo",
+    niveles: ["4B"],
+    areaId: "lenguaje_comunicacion",
+    oaCodigo: "MINEDUC · LE04 OA 6",
+    oaDescripcion: "Leer independientemente y comprender textos no literarios extrayendo información explícita e implícita, idea principal y formulando una opinión fundamentada.",
+    sceneType: "teatro_cuentos",
+    consignaEstandar: "Subrayen evidencias en el texto de su Bitácora Tinku y escaneen la tarjeta de pista lectora que fundamenta la respuesta de su mesa.",
+    consignaLecturaFacil: [
+      "1. Lee el párrafo informativo con tu mesa.",
+      "2. Marca una pista que demuestre tu respuesta.",
+      "3. Escanea tu tarjeta de detective lector.",
+    ],
+    instruccionesPorFase: {
+      inicio: "Activamos la misión de detectives lectores diferenciando un dato literal de una inferencia.",
+      exploracion: "Cada mesa registra su evidencia en la Bitácora y escanea la tarjeta que representa su hallazgo.",
+      cierre: "Escuchamos las opiniones fundamentadas de las mesas y verificamos las pistas en el texto.",
+    },
+    pictogramas: [
+      { icono: "🎯", etiqueta: "Idea Principal" },
+      { icono: "🔎", etiqueta: "Dato Explícito" },
+      { icono: "💡", etiqueta: "Inferencia" },
+      { icono: "🗣️", etiqueta: "Opinión" },
+    ],
+    pistaUdl: "Pista: Si puedes señalar la respuesta con el dedo en el texto es un Dato Explícito; si debes unir pistas es una Inferencia.",
+    fichas: [
+      { markerId: 20, etiqueta: "Idea Principal", icono: "🎯", categoria: "comprension", valorNumerico: 25, efecto3D: "escena_inicio", colorHex: "#D95D39" },
+      { markerId: 21, etiqueta: "Dato Explícito", icono: "🔎", categoria: "comprension", valorNumerico: 25, efecto3D: "letra_brillante", colorHex: "#1D6FA5" },
+      { markerId: 22, etiqueta: "Inferencia", icono: "💡", categoria: "comprension", valorNumerico: 25, efecto3D: "estrella_cuento", colorHex: "#E69F00" },
+      { markerId: 23, etiqueta: "Opinión Fundamentada", icono: "🗣️", categoria: "reflexion", valorNumerico: 25, efecto3D: "arcoiris_final", colorHex: "#2A7B5C" },
+    ],
+  },
 ];
+
+export function getInstruccionFase(
+  mision: MisionPedagogica,
+  phase: "inicio" | "exploracion" | "cierre"
+): string {
+  if (mision.instruccionesPorFase) {
+    return mision.instruccionesPorFase[phase];
+  }
+  if (phase === "inicio") {
+    return `Activamos conocimientos previos: ${mision.consignaEstandar}`;
+  }
+  if (phase === "exploracion") {
+    return mision.consignaEstandar;
+  }
+  return `Compartimos los aportes de cada mesa y revisamos qué aprendimos en "${mision.titulo}".`;
+}
 
 export function getAreasForNivel(nivel: NivelEducativo): AreaCurricular[] {
   const etapa: EtapaEducativa = nivel === "NT1" || nivel === "NT2" ? "parvularia" : "basica";
@@ -889,11 +1310,13 @@ export function getAreasForNivel(nivel: NivelEducativo): AreaCurricular[] {
 }
 
 export function getMisionesFor(nivel?: NivelEducativo, areaId?: AreaCurricularId): MisionPedagogica[] {
-  return MISIONES_PEDAGOGICAS.filter((m) => {
+  const matches = MISIONES_PEDAGOGICAS.filter((m) => {
     if (nivel && !m.niveles.includes(nivel)) return false;
     if (areaId && m.areaId !== areaId) return false;
     return true;
   });
+  // Prioriza experiencias específicas del nivel (1 nivel) antes de las transversales
+  return [...matches].sort((a, b) => a.niveles.length - b.niveles.length);
 }
 
 export function getMisionById(id: string): MisionPedagogica {

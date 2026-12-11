@@ -1,10 +1,33 @@
+import type { MesaId } from "./schemas.js";
+
 /**
- * Diccionario ArUco 4x4 (compatible con DICT_4X4_50 de OpenCV, IDs 0..31).
- * Cada entrada define los 16 bits interiores (fila por fila, 1 = blanco, 0 = negro)
- * rodeados por un borde negro obligatorio de 1 celda para formar la matriz 6x6.
- * Todos los patrones son asimétricos bajo rotaciones de 90°/180°/270° para permitir
- * detección robusta de orientación en navegador y M5Stack TAB5.
+ * Diccionario ArUco 4x4 completo (DICT_4X4_50, IDs 0..49).
+ * Particionamiento libre de colisiones en TinkuAula:
+ * - IDs 0..25: Tarjetas / fichas manipulativas de experiencias pedagógicas.
+ * - IDs 26..49: Marcadores fiduciales exclusivos de las 4 esquinas por mesa (Mesa 1 a Mesa 6).
  */
+export const ACTIVITY_ARUCO_MAX_ID = 25;
+
+export const MESA_CORNER_MARKERS: Record<
+  MesaId,
+  { tl: number; tr: number; bl: number; br: number }
+> = {
+  mesa_1: { tl: 26, tr: 27, bl: 28, br: 29 },
+  mesa_2: { tl: 30, tr: 31, bl: 32, br: 33 },
+  mesa_3: { tl: 34, tr: 35, bl: 36, br: 37 },
+  mesa_4: { tl: 38, tr: 39, bl: 40, br: 41 },
+  mesa_5: { tl: 42, tr: 43, bl: 44, br: 45 },
+  mesa_6: { tl: 46, tr: 47, bl: 48, br: 49 },
+};
+
+export function getMesaCornerMarkers(mesaId: MesaId): {
+  tl: number;
+  tr: number;
+  bl: number;
+  br: number;
+} {
+  return MESA_CORNER_MARKERS[mesaId];
+}
 
 export const ARUCO_4X4_DICT: readonly (readonly number[])[] = [
   // 0
@@ -59,18 +82,54 @@ export const ARUCO_4X4_DICT: readonly (readonly number[])[] = [
   [0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1],
   // 25
   [1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0],
-  // 26
+  // 26 (Mesa 1 TL)
   [1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
-  // 27
+  // 27 (Mesa 1 TR)
   [0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1],
-  // 28
+  // 28 (Mesa 1 BL)
   [0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0],
-  // 29
+  // 29 (Mesa 1 BR)
   [1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1],
-  // 30
+  // 30 (Mesa 2 TL)
   [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1],
-  // 31
+  // 31 (Mesa 2 TR)
   [1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+  // 32 (Mesa 2 BL)
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1],
+  // 33 (Mesa 2 BR)
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1],
+  // 34 (Mesa 3 TL)
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0],
+  // 35 (Mesa 3 TR)
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1],
+  // 36 (Mesa 3 BL)
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0],
+  // 37 (Mesa 3 BR)
+  [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0],
+  // 38 (Mesa 4 TL)
+  [0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1],
+  // 39 (Mesa 4 TR)
+  [0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0],
+  // 40 (Mesa 4 BL)
+  [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1],
+  // 41 (Mesa 4 BR)
+  [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0],
+  // 42 (Mesa 5 TL)
+  [0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1],
+  // 43 (Mesa 5 TR)
+  [0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 0],
+  // 44 (Mesa 5 BL)
+  [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1],
+  // 45 (Mesa 5 BR)
+  [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0],
+  // 46 (Mesa 6 TL)
+  [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1],
+  // 47 (Mesa 6 TR)
+  [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1],
+  // 48 (Mesa 6 BL)
+  [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1],
+  // 49 (Mesa 6 BR)
+  [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0],
 ];
 
 export interface ArucoMatch {

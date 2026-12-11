@@ -4,6 +4,7 @@ import {
   CLASS_PHASES_ORDER,
   createInitialSessionState,
   getAreaById,
+  getInstruccionFase,
   getMisionById,
   getMisionesFor,
   makeEventId,
@@ -136,6 +137,14 @@ export function App() {
   const lastPhaseRef = useRef<ClassPhase>(state.classPhase);
 
   const mission = useMemo(() => getMisionById(state.missionId), [state.missionId]);
+  const availableMissions = useMemo(
+    () => getMisionesFor(state.nivel, state.areaId),
+    [state.nivel, state.areaId]
+  );
+  const phaseInstruction = useMemo(
+    () => getInstruccionFase(mission, state.classPhase),
+    [mission, state.classPhase]
+  );
   const area = useMemo(() => getAreaById(state.areaId), [state.areaId]);
   const nivelMeta = useMemo(
     () => NIVELES_EDUCATIVOS.find((n) => n.id === state.nivel) ?? NIVELES_EDUCATIVOS[1]!,
@@ -231,6 +240,18 @@ export function App() {
     });
   };
 
+  const switchMissionDirect = (nextMissionId: string) => {
+    clientRef.current?.send({
+      type: "MISSION_SELECTED",
+      eventId: makeEventId(),
+      salaId,
+      nivel: state.nivel,
+      areaId: state.areaId,
+      missionId: nextMissionId,
+      timestamp: Date.now(),
+    });
+  };
+
   const setPhaseDirect = (phase: ClassPhase) => {
     const action =
       phase === "inicio"
@@ -281,6 +302,24 @@ export function App() {
 
         {drawerOpen && (
           <div className="drawer-panel">
+            <div className="drawer-section">
+              <span className="drawer-lbl">
+                Experiencia / Actividad ({availableMissions.length})
+              </span>
+              <select
+                className="drawer-select"
+                aria-label="Cambiar experiencia o actividad"
+                value={state.missionId}
+                onChange={(e) => switchMissionDirect(e.target.value)}
+              >
+                {availableMissions.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.titulo}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="drawer-section">
               <span className="drawer-lbl">Cámara del Escenario 3D</span>
               <div className="drawer-btn-grid">
@@ -392,7 +431,7 @@ export function App() {
           </nav>
         </div>
 
-        {/* Consigna en Andika grande (28px–42px) */}
+        {/* Consigna en Andika grande (28px–42px) + Fase + Opciones ArUco esperadas */}
         <div className="poster-prompt">
           {state.udlMode === "lectura_facil" ? (
             <ol className="easy-read-steps">
@@ -403,6 +442,24 @@ export function App() {
           ) : (
             <p className="andika-hero">{mission.consignaEstandar}</p>
           )}
+
+          <p className="phase-guidance-line">
+            <strong>{CLASS_PHASES_META[state.classPhase].label}:</strong> {phaseInstruction}
+          </p>
+
+          <div className="expected-tokens-bar" aria-label="Opciones ArUco esperadas para esta experiencia">
+            {mission.fichas.slice(0, 4).map((ficha) => (
+              <div
+                key={ficha.markerId}
+                className="expected-token-pill"
+                style={{ borderColor: ficha.colorHex }}
+              >
+                <span className="exp-ico">{ficha.icono}</span>
+                <span className="exp-lbl">{ficha.etiqueta}</span>
+                <code className="exp-id">#{ficha.markerId}</code>
+              </div>
+            ))}
+          </div>
 
           {state.udlMode === "pictogramas" && (
             <div className="pictogram-strip">

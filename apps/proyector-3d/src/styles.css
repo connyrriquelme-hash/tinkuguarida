@@ -114,6 +114,17 @@ body,
   text-transform: uppercase;
 }
 
+.drawer-select {
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-warm);
+  background: var(--bg-card);
+  color: var(--ink-primary);
+  font-family: var(--font-reading);
+  font-size: 0.82rem;
+}
+
 .drawer-btn-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -289,6 +300,53 @@ body,
   line-height: 1.38;
   font-weight: 700;
   color: var(--ink-primary);
+}
+
+.phase-guidance-line {
+  margin: 0.45rem 0 0;
+  font-size: clamp(16px, 1.35vw, 21px);
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.expected-tokens-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.expected-token-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 2.5px solid var(--border-warm);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.96rem;
+}
+
+.exp-ico {
+  font-size: 1.3rem;
+}
+
+.exp-lbl {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-id {
+  font-family: var(--font-metric);
+  font-size: 0.78rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--ink-secondary);
 }
 
 .easy-read-steps {

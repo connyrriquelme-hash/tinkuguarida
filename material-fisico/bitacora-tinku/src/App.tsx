@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   getAreaById,
   getAreasForNivel,
+  getMesaCornerMarkers,
   getMisionById,
   getMisionesFor,
   MESAS_AULA,
@@ -60,21 +61,6 @@ const QUICK_TEMPLATES: readonly {
     actionPreset: "observar",
   },
 ];
-
-/**
- * Asigna 4 marcadores ArUco 4x4 únicos (esquinas TL/TR/BL/BR) propios para cada Mesa 1..6,
- * dentro del diccionario DICT_4X4_50 (IDs 0..31).
- */
-function getMesaCornerMarkers(mesaId: MesaId): { tl: number; tr: number; bl: number; br: number } {
-  const idx = MESAS_AULA.indexOf(mesaId);
-  const base = (idx * 4) % 24;
-  return {
-    tl: base,
-    tr: base + 1,
-    bl: base + 2,
-    br: base + 3,
-  };
-}
 
 function defaultLayoutForNivel(nivel: NivelEducativo): WorkLayout {
   if (nivel === "NT1" || nivel === "NT2") return "lienzo";
@@ -253,29 +239,39 @@ function PrintableMesaSheet({
 }
 
 export function App() {
-  const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
+  const initialConfig = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    const salaParam = params.get("sala") ?? "AULA-2B";
+    const nivelParam = params.get("nivel") as NivelEducativo | null;
+    const resolvedNivel: NivelEducativo = NIVELES_EDUCATIVOS.some((n) => n.id === nivelParam)
+      ? (nivelParam as NivelEducativo)
+      : "2B";
 
-  const [nivel, setNivel] = useState<NivelEducativo>(() => {
-    const p = initialParams.get("nivel") as NivelEducativo | null;
-    return NIVELES_EDUCATIVOS.some((n) => n.id === p) ? (p as NivelEducativo) : "2B";
-  });
+    const validAreas = getAreasForNivel(resolvedNivel);
+    const asigParam = params.get("asignatura") as AreaCurricularId | null;
+    const resolvedArea: AreaCurricularId =
+      asigParam && validAreas.some((a) => a.id === asigParam) ? asigParam : validAreas[0]!.id;
 
+    const matchingMissions = getMisionesFor(resolvedNivel, resolvedArea);
+    const fallbackMissions = getMisionesFor(resolvedNivel);
+    const resolvedMission = matchingMissions[0] ?? fallbackMissions[0]!;
+
+    return {
+      sala: salaParam,
+      nivel: resolvedNivel,
+      areaId: resolvedArea,
+      missionId: resolvedMission.id,
+      prompt: resolvedMission.consignaEstandar,
+      layout: defaultLayoutForNivel(resolvedNivel),
+    };
+  }, []);
+
+  const [salaLabel] = useState<string>(initialConfig.sala);
+  const [nivel, setNivel] = useState<NivelEducativo>(initialConfig.nivel);
   const areas = useMemo(() => getAreasForNivel(nivel), [nivel]);
-  const [areaId, setAreaId] = useState<AreaCurricularId>(() => {
-    const p = initialParams.get("asignatura") as AreaCurricularId | null;
-    const valid = getAreasForNivel((initialParams.get("nivel") as NivelEducativo) || "2B");
-    if (p && valid.some((a) => a.id === p)) return p;
-    return valid[0]!.id;
-  });
-
+  const [areaId, setAreaId] = useState<AreaCurricularId>(initialConfig.areaId);
   const misiones = useMemo(() => getMisionesFor(nivel, areaId), [nivel, areaId]);
-  const [missionId, setMissionId] = useState<string>(() => {
-    const list = getMisionesFor(
-      (initialParams.get("nivel") as NivelEducativo) || "2B",
-      (initialParams.get("asignatura") as AreaCurricularId) || undefined
-    );
-    return list[0]?.id ?? "basica-mat-valor-posicional";
-  });
+  const [missionId, setMissionId] = useState<string>(initialConfig.missionId);
 
   const mission = useMemo(() => getMisionById(missionId), [missionId]);
   const area = useMemo(() => getAreaById(areaId), [areaId]);
@@ -287,9 +283,9 @@ export function App() {
   const [batchMode, setBatchMode] = useState<PrintBatchMode>("single");
   const [mesaId, setMesaId] = useState<MesaId>("mesa_1");
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
-  const [workLayout, setWorkLayout] = useState<WorkLayout>(() => defaultLayoutForNivel(nivel));
+  const [workLayout, setWorkLayout] = useState<WorkLayout>(initialConfig.layout);
   const [actionPic, setActionPic] = useState<ActionPictogramId>("dibujar");
-  const [customPrompt, setCustomPrompt] = useState<string>(() => mission.consignaEstandar);
+  const [customPrompt, setCustomPrompt] = useState<string>(initialConfig.prompt);
   const [includeCutoutPage, setIncludeCutoutPage] = useState(true);
   const [showMarginGuides, setShowMarginGuides] = useState(true);
   const [udlView, setUdlView] = useState<UdlMode>("estandar");
@@ -337,7 +333,7 @@ export function App() {
       {/* Panel Editorial Izquierdo (Oculto al Imprimir) */}
       <aside className="editorial-sidebar no-print">
         <div className="sidebar-head">
-          <div className="sidebar-eyebrow">TALLER EDITORIAL · MATERIAL TANGIBLE</div>
+          <div className="sidebar-eyebrow">TALLER EDITORIAL · SALA {salaLabel}</div>
           <h1>Bitácora Tinku</h1>
           <p>Diseña hojas tamaño Carta/A4 con zona silenciosa ArUco de 4 mm y lote de 6 mesas.</p>
         </div>
