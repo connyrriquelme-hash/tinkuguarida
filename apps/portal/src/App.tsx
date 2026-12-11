@@ -11,6 +11,8 @@ const API_URL = (
   (import.meta.env.VITE_API_URL as string | undefined) ?? "https://api.tinkuguarida.app"
 ).replace(/\/+$/, "");
 
+type DomainPreference = "auto" | "custom" | "pages";
+
 const PORTAL_APPS: readonly PortalAppDescriptor[] = [
   {
     id: "proyector",
@@ -18,6 +20,7 @@ const PORTAL_APPS: readonly PortalAppDescriptor[] = [
     subtitle: "Pantalla de aula / Biomas 3D + HUD UDL en vivo y síntesis de voz es-CL",
     badge: "PIZARRA VIRTUAL COLECTIVA",
     baseUrl: "https://proyector.tinkuguarida.app",
+    pagesFallbackUrl: "https://tinkuguarida-proyector.pages.dev",
     accentHex: "#38bdf8",
     highlights: ["6 Escenas Three.js", "4 Modos UDL/DUA", "Voz es-CL"],
     supportsPreviewParam: true,
@@ -28,6 +31,7 @@ const PORTAL_APPS: readonly PortalAppDescriptor[] = [
     subtitle: "Batuta docente móvil y M5Stack TAB5 / Voz Push-to-Talk + Escáner ArUco 4×4",
     badge: "CONTROLADOR DOCENTE PWA",
     baseUrl: "https://tab.tinkuguarida.app",
+    pagesFallbackUrl: "https://tinkuguarida-tab.pages.dev",
     accentHex: "#f59e0b",
     highlights: ["1280×720 TAB5 / Móvil", "ArUco Offline", "Push-to-Talk"],
     supportsPreviewParam: true,
@@ -38,6 +42,7 @@ const PORTAL_APPS: readonly PortalAppDescriptor[] = [
     subtitle: "Analítica multimodal de enactment, tiempos UDL y equidad por mesa sin PII + CSV",
     badge: "INVESTIGACIÓN Y GESTIÓN UTP",
     baseUrl: "https://utp.tinkuguarida.app",
+    pagesFallbackUrl: "https://tinkuguarida-utp.pages.dev",
     accentHex: "#10b981",
     highlights: ["Ética Cero PII", "Equidad mesa_1–mesa_6", "Exportación CSV"],
     supportsPreviewParam: false,
@@ -48,6 +53,7 @@ const PORTAL_APPS: readonly PortalAppDescriptor[] = [
     subtitle: "Generador imprimible Carta/A4 de hojas híbridas y fichas manipulativas ArUco 4×4",
     badge: "MATERIAL FÍSICO TANGIBLE",
     baseUrl: "https://bitacora.tinkuguarida.app",
+    pagesFallbackUrl: "https://tinkuguarida-bitacora.pages.dev",
     accentHex: "#a855f7",
     highlights: ["Carta Chile / A4", "DICT_4X4_50 Vectorial", "PDF Imprimible"],
     supportsPreviewParam: false,
@@ -79,12 +85,38 @@ function generateRoomCode(): string {
   return `${prefix}-${num}`;
 }
 
+async function probeEndpointReachable(url: string, timeoutMs = 3500): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      mode: "cors",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export function App() {
   const [salaInput, setSalaInput] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     return sanitizeSala(params.get("sala") ?? "AULA-01") || "AULA-01";
   });
   const salaCode = useMemo(() => sanitizeSala(salaInput) || "AULA-01", [salaInput]);
+
+  const [domainPref, setDomainPref] = useState<DomainPreference>("auto");
+  const [customReachable, setCustomReachable] = useState<Record<PortalAppId, boolean>>({
+    proyector: true,
+    tinkutab: true,
+    observatorio: true,
+    bitacora: true,
+  });
 
   const [globalMode, setGlobalMode] = useState<PreviewMode>("live");
   const [cardModes, setCardModes] = useState<Record<PortalAppId, PreviewMode>>({
@@ -98,10 +130,48 @@ export function App() {
   const [qrSvg, setQrSvg] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
-  const tabMobileUrl = useMemo(
-    () => `https://tab.tinkuguarida.app?sala=${encodeURIComponent(salaCode)}`,
-    [salaCode]
+  const resolveAppBase = useCallback(
+    (app: PortalAppDescriptor): { url: string; usingFallback: boolean } => {
+      if (domainPref === "pages") {
+        return { url: app.pagesFallbackUrl, usingFallback: true };
+      }
+      if (domainPref === "custom") {
+        return { url: app.baseUrl, usingFallback: false };
+      }
+      if (!customReachable[app.id]) {
+        return { url: app.pagesFallbackUrl, usingFallback: true };
+      }
+      return { url: app.baseUrl, usingFallback: false };
+    },
+    [domainPref, customReachable]
   );
+
+  const tabApp = PORTAL_APPS[1]!;
+  const tabResolved = useMemo(() => resolveAppBase(tabApp), [resolveAppBase, tabApp]);
+  const tabMobileUrl = useMemo(
+    () => `${tabResolved.url}?sala=${encodeURIComponent(salaCode)}`,
+    [tabResolved.url, salaCode]
+  );
+
+  // Verificar disponibilidad DNS/HTTP de los 4 subdominios *.tinkuguarida.app (con respaldo automático a *.pages.dev)
+  const checkCustomSubdomains = useCallback(async () => {
+    const entries = await Promise.all(
+      PORTAL_APPS.map(async (app) => {
+        const ok = await probeEndpointReachable(app.baseUrl);
+        return [app.id, ok] as const;
+      })
+    );
+    setCustomReachable({
+      proyector: entries.find(([id]) => id === "proyector")?.[1] ?? true,
+      tinkutab: entries.find(([id]) => id === "tinkutab")?.[1] ?? true,
+      observatorio: entries.find(([id]) => id === "observatorio")?.[1] ?? true,
+      bitacora: entries.find(([id]) => id === "bitacora")?.[1] ?? true,
+    });
+  }, []);
+
+  useEffect(() => {
+    void checkCustomSubdomains();
+  }, [checkCustomSubdomains]);
 
   // Consultar estado en vivo del Worker Orquestador
   const checkOrchestratorHealth = useCallback(async () => {
@@ -219,8 +289,11 @@ export function App() {
           <button
             type="button"
             className="refresh-health-btn"
-            onClick={() => void checkOrchestratorHealth()}
-            title="Volver a consultar /api/health"
+            onClick={() => {
+              void checkOrchestratorHealth();
+              void checkCustomSubdomains();
+            }}
+            title="Volver a consultar /api/health y disponibilidad DNS"
           >
             🔄 Verificar
           </button>
@@ -269,8 +342,8 @@ export function App() {
             ))}
           </div>
 
-          <div className="preview-mode-switch" role="group" aria-label="Modo de vista previa">
-            <span className="switch-label">Modo de tarjetas:</span>
+          <div className="preview-mode-switch" role="group" aria-label="Modo de vista previa y ruta de red">
+            <span className="switch-label">Tarjetas:</span>
             <button
               type="button"
               className={globalMode === "live" ? "switch-btn active" : "switch-btn"}
@@ -283,7 +356,31 @@ export function App() {
               className={globalMode === "schematic" ? "switch-btn active" : "switch-btn"}
               onClick={() => applyGlobalMode("schematic")}
             >
-              ⚡ Esquema interactivo (bajos recursos)
+              ⚡ Esquema interactivo
+            </button>
+
+            <span className="switch-label switch-sep">Ruta DNS:</span>
+            <button
+              type="button"
+              className={domainPref === "auto" ? "switch-btn active" : "switch-btn"}
+              onClick={() => setDomainPref("auto")}
+              title="Usa *.tinkuguarida.app y respalda automáticamente en *.pages.dev si un subdominio no resuelve"
+            >
+              🛡️ Auto
+            </button>
+            <button
+              type="button"
+              className={domainPref === "custom" ? "switch-btn active" : "switch-btn"}
+              onClick={() => setDomainPref("custom")}
+            >
+              *.tinkuguarida.app
+            </button>
+            <button
+              type="button"
+              className={domainPref === "pages" ? "switch-btn active" : "switch-btn"}
+              onClick={() => setDomainPref("pages")}
+            >
+              *.pages.dev
             </button>
           </div>
         </div>
@@ -296,7 +393,9 @@ export function App() {
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
           <div className="qr-info">
-            <span className="qr-eyebrow">ESCANEAR CON CELULAR DOCENTE</span>
+            <span className="qr-eyebrow">
+              ESCANEAR CON CELULAR DOCENTE{tabResolved.usingFallback ? " · RESPALDO PAGES" : ""}
+            </span>
             <strong>Abrir TinkuTab en {salaCode}</strong>
             <code className="qr-url">{tabMobileUrl}</code>
             <div className="qr-actions">
@@ -318,15 +417,20 @@ export function App() {
 
       {/* Grilla 2x2 de los 4 Entornos TinkuAula */}
       <main className="portal-grid" aria-label="Entornos del ecosistema TinkuAula">
-        {PORTAL_APPS.map((app) => (
-          <PortalThumbCard
-            key={app.id}
-            app={app}
-            salaCode={salaCode}
-            mode={cardModes[app.id]}
-            onToggleMode={() => toggleSingleCardMode(app.id)}
-          />
-        ))}
+        {PORTAL_APPS.map((app) => {
+          const resolved = resolveAppBase(app);
+          return (
+            <PortalThumbCard
+              key={app.id}
+              app={app}
+              resolvedBaseUrl={resolved.url}
+              usingFallback={resolved.usingFallback}
+              salaCode={salaCode}
+              mode={cardModes[app.id]}
+              onToggleMode={() => toggleSingleCardMode(app.id)}
+            />
+          );
+        })}
       </main>
 
       <footer className="portal-footer">

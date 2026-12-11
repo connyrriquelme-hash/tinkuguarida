@@ -238,6 +238,27 @@ body,
   color: #94a3b8;
 }
 
+.switch-sep {
+  margin-left: 0.45rem;
+}
+
+.card-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.fallback-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
 .switch-btn {
   padding: 0.42rem 0.78rem;
   border-radius: 10px;

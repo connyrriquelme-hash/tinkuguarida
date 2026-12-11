@@ -26,12 +26,20 @@ const PRODUCTION_ALLOWED_ORIGINS = new Set<string>([
   "https://tinkuguarida-bitacora.pages.dev",
 ]);
 
+const ALLOWED_SUBDOMAIN_PATTERNS: readonly RegExp[] = [
+  /^https:\/\/([a-z0-9-]+\.)*tinkuguarida\.app$/,
+  /^https:\/\/([a-z0-9-]+\.)*pages\.dev$/,
+];
+
 const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):(5173|5174|5175|5176|5177)$/;
 
 function resolveAllowedOrigin(request: Request, env: Env): string | null {
   const origin = request.headers.get("Origin");
   if (!origin) return null;
-  if (PRODUCTION_ALLOWED_ORIGINS.has(origin)) {
+  if (
+    PRODUCTION_ALLOWED_ORIGINS.has(origin) ||
+    ALLOWED_SUBDOMAIN_PATTERNS.some((pattern) => pattern.test(origin))
+  ) {
     return origin;
   }
   const reqHost = new URL(request.url).hostname;

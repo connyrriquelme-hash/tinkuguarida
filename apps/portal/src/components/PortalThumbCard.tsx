@@ -10,6 +10,7 @@ export interface PortalAppDescriptor {
   subtitle: string;
   badge: string;
   baseUrl: string;
+  pagesFallbackUrl: string;
   accentHex: string;
   highlights: readonly string[];
   supportsPreviewParam: boolean;
@@ -17,6 +18,8 @@ export interface PortalAppDescriptor {
 
 interface PortalThumbCardProps {
   app: PortalAppDescriptor;
+  resolvedBaseUrl: string;
+  usingFallback: boolean;
   salaCode: string;
   mode: PreviewMode;
   onToggleMode: () => void;
@@ -165,6 +168,8 @@ function InteractiveSchematic({ appId, salaCode }: { appId: PortalAppId; salaCod
 
 export function PortalThumbCard({
   app,
+  resolvedBaseUrl,
+  usingFallback,
   salaCode,
   mode,
   onToggleMode,
@@ -173,9 +178,9 @@ export function PortalThumbCard({
   const [scale, setScale] = useState(0.42);
   const [iframeLoaded, setIframeLoaded] = useState(false);
 
-  const launchUrl = `${app.baseUrl}?sala=${encodeURIComponent(salaCode)}`;
+  const launchUrl = `${resolvedBaseUrl}?sala=${encodeURIComponent(salaCode)}`;
   const previewUrl = app.supportsPreviewParam
-    ? `${app.baseUrl}?sala=${encodeURIComponent(salaCode)}&preview=1`
+    ? `${resolvedBaseUrl}?sala=${encodeURIComponent(salaCode)}&preview=1`
     : launchUrl;
 
   useEffect(() => {
@@ -203,9 +208,16 @@ export function PortalThumbCard({
     <article className="portal-card" style={{ borderTopColor: app.accentHex }}>
       <div className="card-head">
         <div>
-          <span className="card-badge" style={{ color: app.accentHex }}>
-            {app.badge}
-          </span>
+          <div className="card-badge-row">
+            <span className="card-badge" style={{ color: app.accentHex }}>
+              {app.badge}
+            </span>
+            {usingFallback && (
+              <span className="fallback-pill" title="Subdominio personalizado aún propagando DNS; usando respaldo activo de Cloudflare Pages">
+                Respaldo Pages
+              </span>
+            )}
+          </div>
           <h2>{app.title}</h2>
           <p className="card-subtitle">{app.subtitle}</p>
         </div>
