@@ -2,6 +2,7 @@
   --bg-paper: #FFFDF8;
   --bg-card: #F6F1E7;
   --bg-elevated: #FFFFFF;
+  --cutting-mat: #EAE3D2;
   --border-warm: #E5DEC9;
   --ink-primary: #1E293B;
   --ink-secondary: #475569;
@@ -21,25 +22,25 @@
 
 body {
   margin: 0;
-  background: var(--bg-card);
+  background: var(--cutting-mat);
   color: var(--ink-primary);
   font-family: var(--font-reading);
 }
 
-.bitacora-shell {
+/* Mesa de trabajo dividida */
+.editorial-workbench {
   display: grid;
-  grid-template-columns: 370px 1fr;
+  grid-template-columns: 380px 1fr;
   min-height: 100vh;
 }
 
-/* Barra lateral personalizadora (oculta al imprimir) */
-.customizer-sidebar {
+.editorial-sidebar {
   background: var(--bg-paper);
   border-right: 2px solid var(--border-warm);
-  padding: 1.25rem;
+  padding: 1.2rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.9rem;
   position: sticky;
   top: 0;
   max-height: 100vh;
@@ -55,15 +56,15 @@ body {
 }
 
 .sidebar-head h1 {
-  margin: 0.15rem 0 0.25rem;
+  margin: 0.14rem 0 0.22rem;
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 800;
 }
 
 .sidebar-head p {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--ink-secondary);
 }
 
@@ -74,7 +75,7 @@ body {
 }
 
 .mini-pill {
-  padding: 0.3rem 0.58rem;
+  padding: 0.28rem 0.56rem;
   border-radius: 9px;
   border: 1.5px solid var(--border-warm);
   background: var(--bg-card);
@@ -94,105 +95,91 @@ body {
 .control-section {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding-top: 0.55rem;
+  gap: 0.42rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--border-warm);
 }
 
 .section-label {
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 800;
   color: var(--ink-secondary);
 }
 
-.mesa-selector-grid {
+.batch-switch-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
 }
 
-.mesa-pick {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 42px;
-  padding: 0.35rem 0.6rem;
+.batch-btn {
+  min-height: 44px;
+  padding: 0.4rem 0.5rem;
   border-radius: 12px;
   border: 2px solid var(--border-warm);
   background: var(--bg-elevated);
   color: var(--ink-primary);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   cursor: pointer;
 }
 
-.two-col-selects {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem;
+.batch-btn.active {
+  background: var(--accent-lilac);
+  color: #FFFFFF;
+  border-color: var(--accent-lilac);
 }
 
-.control-section select,
-.control-section textarea {
-  width: 100%;
-  padding: 0.5rem 0.65rem;
-  border-radius: 10px;
-  border: 2px solid var(--border-warm);
-  background: var(--bg-elevated);
-  color: var(--ink-primary);
-  font-family: var(--font-reading);
-  font-size: 0.88rem;
+.batch-summary-pill {
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  background: #F3ECFA;
+  border: 1.5px solid var(--accent-lilac);
+  font-size: 0.8rem;
+  line-height: 1.4;
 }
 
-.action-pic-grid {
+.mesa-selector-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
-.pic-pick {
+.mesa-pick {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 0.42rem 0.25rem;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0.3rem 0.45rem;
   border-radius: 10px;
   border: 2px solid var(--border-warm);
   background: var(--bg-elevated);
   color: var(--ink-primary);
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-weight: 800;
+  font-size: 0.78rem;
   cursor: pointer;
-}
-
-.pic-pick span {
-  font-size: 1.25rem;
-}
-
-.pic-pick.active {
-  background: #FDECE6;
-  border-color: var(--brand-tinku);
-  color: var(--brand-tinku);
 }
 
 .layout-picks {
   display: flex;
   flex-direction: column;
-  gap: 0.38rem;
+  gap: 0.35rem;
 }
 
 .layout-pick {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.52rem 0.72rem;
-  border-radius: 12px;
+  padding: 0.48rem 0.7rem;
+  border-radius: 11px;
   border: 2px solid var(--border-warm);
   background: var(--bg-elevated);
   color: var(--ink-primary);
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
@@ -206,13 +193,59 @@ body {
   border-color: var(--accent-river);
 }
 
-.cutout-toggle {
+.two-col-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.control-section select,
+.control-section textarea {
+  width: 100%;
+  padding: 0.46rem 0.62rem;
+  border-radius: 10px;
+  border: 2px solid var(--border-warm);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: var(--font-reading);
+  font-size: 0.86rem;
+}
+
+.action-pic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+
+.pic-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.38rem 0.2rem;
+  border-radius: 10px;
+  border: 2px solid var(--border-warm);
+  background: var(--bg-elevated);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.pic-pick span {
+  font-size: 1.2rem;
+}
+
+.pic-pick.active {
+  background: #FDECE6;
+  border-color: var(--brand-tinku);
+  color: var(--brand-tinku);
+}
+
+.check-row {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.82rem;
   font-weight: 700;
-  margin-top: 0.25rem;
 }
 
 .print-primary-btn {
@@ -224,25 +257,45 @@ body {
   color: #FFFFFF;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   cursor: pointer;
 }
 
-/* Vista Previa Tamaño Carta / A4 */
-.preview-stage {
-  padding: 1.5rem;
+/* Mesa de Corte Cálida (#EAE3D2) con cuadrícula editorial */
+.cutting-mat-stage {
+  background-color: var(--cutting-mat);
+  background-image: linear-gradient(rgba(30, 41, 59, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 41, 59, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+  padding: 1.35rem 1.5rem 2.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.75rem;
+  gap: 1.5rem;
   overflow-x: auto;
+}
+
+.mat-ruler-banner {
+  width: 216mm;
+  max-width: 100%;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.9);
+  border: 1.5px solid #D3C9AE;
+  font-family: var(--font-metric);
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
 }
 
 .sheet {
   position: relative;
   background: #FFFFFF;
   color: #1E293B;
-  box-shadow: 0 14px 36px rgba(30, 41, 59, 0.16);
+  box-shadow: 0 16px 38px rgba(30, 41, 59, 0.18);
   overflow: hidden;
 }
 
@@ -256,45 +309,42 @@ body {
   min-height: 297mm;
 }
 
-/* 4 Marcadores ArUco 4x4 con margen blanco protegido (quiet zone) */
+/* Guías de margen editoriales desactivables (solo en pantalla) */
+.screen-margin-guides {
+  position: absolute;
+  inset: 26mm 20mm 24mm;
+  border: 1.5px dashed rgba(29, 111, 165, 0.45);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* 4 Marcadores ArUco 4x4 con zona silenciosa blanca estricta de 4mm */
 .corner-aruco {
   position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
   font-family: var(--font-metric);
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 700;
   color: #334155;
-  z-index: 2;
+  z-index: 3;
 }
 
-.aruco-quiet-zone {
-  padding: 3.5mm;
+.aruco-quiet-4mm {
+  padding: 4mm;
   background: #FFFFFF;
-  border: 0.5px solid #E5DEC9;
+  border: 0.4px solid #E5DEC9;
   line-height: 0;
 }
 
-.corner-aruco.tl {
-  top: 5mm;
-  left: 5mm;
-}
-.corner-aruco.tr {
-  top: 5mm;
-  right: 5mm;
-}
-.corner-aruco.bl {
-  bottom: 5mm;
-  left: 5mm;
-}
-.corner-aruco.br {
-  bottom: 5mm;
-  right: 5mm;
-}
+.corner-aruco.tl { top: 4mm; left: 4mm; }
+.corner-aruco.tr { top: 4mm; right: 4mm; }
+.corner-aruco.bl { bottom: 4mm; left: 4mm; }
+.corner-aruco.br { bottom: 4mm; right: 4mm; }
 
 .sheet-inner {
-  padding: 28mm 22mm 26mm;
+  padding: 29mm 22mm 27mm;
   display: flex;
   flex-direction: column;
   min-height: inherit;
@@ -302,7 +352,7 @@ body {
 }
 
 .cutout-inner {
-  padding: 14mm 16mm;
+  padding: 15mm 16mm;
 }
 
 .sheet-header {
@@ -360,7 +410,7 @@ body {
 .sheet-title-meta h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 14.5pt;
+  font-size: 14pt;
   line-height: 1.2;
 }
 
@@ -377,10 +427,9 @@ body {
   margin-top: 1mm;
 }
 
-/* Bloque Consigna en Andika grande + Pictograma de Acción */
 .sheet-prompt-block {
   display: grid;
-  grid-template-columns: 50mm 1fr;
+  grid-template-columns: 48mm 1fr;
   gap: 4mm;
   align-items: center;
   padding: 3.5mm 4mm;
@@ -400,13 +449,13 @@ body {
 .sheet-action-pic strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 11.5pt;
+  font-size: 11pt;
   text-transform: uppercase;
 }
 
 .sheet-action-pic span {
   display: block;
-  font-size: 7.8pt;
+  font-size: 7.5pt;
   color: #475569;
   line-height: 1.25;
 }
@@ -416,10 +465,8 @@ body {
   font-family: var(--font-reading);
   font-size: 13pt;
   line-height: 1.55;
-  color: #1E293B;
 }
 
-/* Pautas de Trabajo */
 .sheet-work-area {
   flex: 1;
   display: flex;
@@ -428,7 +475,7 @@ body {
 
 .work-lienzo {
   flex: 1;
-  min-height: 112mm;
+  min-height: 110mm;
   border: 2px solid #1E293B;
   border-radius: 10px;
   display: flex;
@@ -448,7 +495,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 5.5mm;
+  gap: 5.2mm;
   padding: 4mm 2mm;
   border: 1.5px solid #CBD5E1;
   border-radius: 10px;
@@ -457,20 +504,12 @@ body {
 .wide-ruled-row {
   display: flex;
   flex-direction: column;
-  gap: 5.5mm;
+  gap: 5.2mm;
 }
 
-.rule-top {
-  border-bottom: 1.2px solid #94A3B8;
-}
-
-.rule-mid-dashed {
-  border-bottom: 1.4px dashed #94A3B8;
-}
-
-.rule-base {
-  border-bottom: 2px solid #1E293B;
-}
+.rule-top { border-bottom: 1.2px solid #94A3B8; }
+.rule-mid-dashed { border-bottom: 1.4px dashed #94A3B8; }
+.rule-base { border-bottom: 2px solid #1E293B; }
 
 .work-mixta {
   flex: 1;
@@ -480,7 +519,7 @@ body {
 }
 
 .mixta-draw-box {
-  height: 62mm;
+  height: 60mm;
   border: 2px solid #1E293B;
   border-radius: 10px;
   display: flex;
@@ -510,7 +549,7 @@ body {
 }
 
 .aruco-slot-box {
-  min-height: 28mm;
+  min-height: 27mm;
   border: 2px dashed #1E293B;
   border-radius: 10px;
   padding: 3mm;
@@ -520,7 +559,7 @@ body {
   text-align: center;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 9.2pt;
+  font-size: 9pt;
 }
 
 .udl-tip-box {
@@ -528,7 +567,7 @@ body {
   border-radius: 10px;
   background: #FFFDF8;
   border: 1.5px solid #E5DEC9;
-  font-size: 8.8pt;
+  font-size: 8.6pt;
   line-height: 1.45;
 }
 
@@ -542,7 +581,7 @@ body {
   color: #475569;
 }
 
-/* Hoja 2: Fichas recortables */
+/* Plancha de Fichas Recortables */
 .cutout-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -584,13 +623,6 @@ body {
   color: #475569;
 }
 
-.cutout-aruco-protected {
-  padding: 4mm;
-  background: #FFFFFF;
-  border: 1px solid #E5DEC9;
-  line-height: 0;
-}
-
 .cutout-foot {
   width: 100%;
   display: flex;
@@ -600,25 +632,24 @@ body {
   font-weight: 700;
 }
 
-/* Modos DUA globales en barra lateral */
-[data-udl="alto_contraste"] .customizer-sidebar {
+[data-udl="alto_contraste"] .editorial-sidebar {
   background: #FFF9DB !important;
   color: #090D16 !important;
   border-right: 3px solid #090D16 !important;
   font-family: var(--font-metric) !important;
 }
 
-[data-udl="lectura_facil"] .customizer-sidebar {
+[data-udl="lectura_facil"] .editorial-sidebar {
   font-size: 1.2rem;
   line-height: 1.8;
   letter-spacing: 0.04em;
 }
 
 @media (max-width: 1120px) {
-  .bitacora-shell {
+  .editorial-workbench {
     grid-template-columns: 1fr;
   }
-  .customizer-sidebar {
+  .editorial-sidebar {
     position: static;
     max-height: none;
     border-right: none;
@@ -633,13 +664,15 @@ body {
   body {
     background: #FFFFFF !important;
   }
-  .bitacora-shell {
+  .editorial-workbench {
     display: block !important;
   }
   .no-print {
     display: none !important;
   }
-  .preview-stage {
+  .cutting-mat-stage {
+    background: #FFFFFF !important;
+    background-image: none !important;
     padding: 0 !important;
     gap: 0 !important;
     display: block !important;

@@ -12,10 +12,8 @@ import {
   NIVELES_EDUCATIVOS,
   parseVoiceCommandLocally,
   playTinkuSound,
-  renderArucoSvg,
   renderMesaShapeSvg,
   TinkuSyncClient,
-  UDL_MODES_META,
   VoiceCommandIntentSchema,
   type AreaCurricularId,
   type ClassPhase,
@@ -35,6 +33,8 @@ const WORKER_URL =
   "http://localhost:8787";
 const WORKER_WS_URL = import.meta.env.VITE_WS_URL as string | undefined;
 
+type PocketTab = "mando" | "escaner" | "clase";
+
 interface BrowserSpeechRecognition extends EventTarget {
   lang: string;
   interimResults: boolean;
@@ -51,20 +51,12 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
 }
 
-interface PendingCapture {
-  markerId: number;
-  rotationDeg: 0 | 90 | 180 | 270;
-  confidence: number;
-  source: "camera" | "simulator";
-  mesaId: MesaId;
-}
-
-function hapticPulse(pattern: number | number[] = 18): void {
+function hapticPulse(pattern: number | number[] = 20): void {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     try {
       navigator.vibrate(pattern);
     } catch {
-      // ignore unsupported platforms
+      // ignore unsupported
     }
   }
 }
@@ -85,23 +77,24 @@ export function App() {
     return createInitialSessionState(salaId);
   });
 
+  const [activeTab, setActiveTab] = useState<PocketTab>("mando");
   const [status, setStatus] = useState<TransportStatus>("connecting");
-  const [pendingQueue, setPendingQueue] = useState(0);
   const [soundMuted, setSoundMuted] = useState<boolean>(() => initialParams.get("preview") === "1");
-  const [wakeLockActive, setWakeLockActive] = useState(false);
-
-  const [activeTab, setActiveTab] = useState<"batuta" | "escaner" | "clase">("batuta");
   const [selectedMesa, setSelectedMesa] = useState<MesaId>("mesa_1");
+
   const [cameraActive, setCameraActive] = useState(false);
-  const [markerLocked, setMarkerLocked] = useState(false);
-  const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
+  const [lockedMarker, setLockedMarker] = useState<{
+    id: number;
+    rotationDeg: 0 | 90 | 180 | 270;
+    confidence: number;
+  } | null>(null);
+  const [shutterFlash, setShutterFlash] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
   const [isListening, setIsListening] = useState(false);
   const [micVolume, setMicVolume] = useState(0);
   const [liveTranscript, setLiveTranscript] = useState<string | null>(null);
-  const [manualVoiceText, setManualVoiceText] = useState("");
-  const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
+  const [feedbackToast, setFeedbackToast] = useState<string>("Listo para orquestar tu clase");
 
   const clientRef = useRef<TinkuSyncClient | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -115,16 +108,15 @@ export function App() {
   const micCtxRef = useRef<AudioContext | null>(null);
 
   const areasForNivel = useMemo(() => getAreasForNivel(state.nivel), [state.nivel]);
-  const misionesForArea = useMemo(
-    () => getMisionesFor(state.nivel, state.areaId),
-    [state.nivel, state.areaId]
-  );
   const currentMission = useMemo(() => getMisionById(state.missionId), [state.missionId]);
-
   const totalCaptures = useMemo(
     () => MESAS_AULA.reduce((sum, m) => sum + state.tables[m].contributionsCount, 0),
     [state.tables]
   );
+
+  // Mesa actual en turno derivada de state.turnTick
+  const currentTurnMesa: MesaId = MESAS_AULA[state.turnTick % MESAS_AULA.length]!;
+  const currentTurnDesign = MESA_DESIGN[currentTurnMesa];
 
   useEffect(() => {
     const client = new TinkuSyncClient({
@@ -133,40 +125,35 @@ export function App() {
       workerBaseUrl: WORKER_URL,
       workerWsUrl: WORKER_WS_URL,
       onState: (next) => setState(next),
-      onStatus: (nextStatus, queueLen) => {
-        setStatus(nextStatus);
-        setPendingQueue(queueLen);
-      },
+      onStatus: (nextStatus) => setStatus(nextStatus),
     });
     clientRef.current = client;
     return () => client.close();
   }, [salaId]);
 
-  const acquireWakeLock = useCallback(async () => {
-    if (isPreview) return;
-    try {
-      const nav = navigator as Navigator & {
-        wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
-      };
-      if (!nav.wakeLock) return;
-      wakeLockRef.current = await nav.wakeLock.request("screen");
-      setWakeLockActive(true);
-    } catch {
-      setWakeLockActive(false);
-    }
-  }, [isPreview]);
-
+  // Screen Wake Lock
   useEffect(() => {
-    void acquireWakeLock();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void acquireWakeLock();
+    if (isPreview) return;
+    const acquire = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
+        };
+        if (nav.wakeLock) wakeLockRef.current = await nav.wakeLock.request("screen");
+      } catch {
+        // ignore
+      }
     };
-    document.addEventListener("visibilitychange", onVisibility);
+    void acquire();
+    const onVis = () => {
+      if (document.visibilityState === "visible") void acquire();
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", onVis);
       void wakeLockRef.current?.release().catch(() => {});
     };
-  }, [acquireWakeLock]);
+  }, [isPreview]);
 
   const emitUdlMode = useCallback(
     (udlMode: UdlMode, ttsEnabled?: boolean) => {
@@ -179,8 +166,32 @@ export function App() {
         ...(ttsEnabled !== undefined ? { ttsEnabled } : {}),
         timestamp: Date.now(),
       });
+      setFeedbackToast(`DUA activo: ${udlMode.replace("_", " ")}`);
     },
     [salaId]
+  );
+
+  const toggleUdlSwitch = (target: Exclude<UdlMode, "estandar">) => {
+    emitUdlMode(state.udlMode === target ? "estandar" : target);
+  };
+
+  const emitSceneAction = useCallback(
+    (action: SceneActionKind, feedbackMsg?: string) => {
+      hapticPulse(22);
+      if (action === "attention_bell") playTinkuSound("attention_bell", soundMuted || isPreview);
+      else if (action === "turn_change") playTinkuSound("turn_change", soundMuted || isPreview);
+      else if (action.startsWith("set_phase_")) playTinkuSound("phase_change", soundMuted || isPreview);
+
+      clientRef.current?.send({
+        type: "SCENE_ACTION",
+        eventId: makeEventId(),
+        salaId,
+        action,
+        timestamp: Date.now(),
+      });
+      if (feedbackMsg) setFeedbackToast(feedbackMsg);
+    },
+    [salaId, soundMuted, isPreview]
   );
 
   const emitMissionChange = useCallback(
@@ -196,33 +207,12 @@ export function App() {
         missionId,
         timestamp: Date.now(),
       });
+      setFeedbackToast(`Clase: ${nivel} · ${getMisionById(missionId).titulo}`);
     },
     [salaId, soundMuted, isPreview]
   );
 
-  const emitSceneAction = useCallback(
-    (action: SceneActionKind, note?: string) => {
-      hapticPulse(22);
-      if (action === "attention_bell") {
-        playTinkuSound("attention_bell", soundMuted || isPreview);
-      } else if (action === "turn_change") {
-        playTinkuSound("turn_change", soundMuted || isPreview);
-      } else if (action.startsWith("set_phase_")) {
-        playTinkuSound("phase_change", soundMuted || isPreview);
-      }
-      clientRef.current?.send({
-        type: "SCENE_ACTION",
-        eventId: makeEventId(),
-        salaId,
-        action,
-        ...(note ? { note } : {}),
-        timestamp: Date.now(),
-      });
-    },
-    [salaId, soundMuted, isPreview]
-  );
-
-  const emitMarkerConfirmed = useCallback(
+  const emitMarkerCapture = useCallback(
     (
       markerId: number,
       source: "camera" | "simulator" | "voice",
@@ -230,8 +220,11 @@ export function App() {
       rotationDeg: 0 | 90 | 180 | 270 = 0,
       confidence = 1
     ) => {
-      hapticPulse([20, 40, 25]);
+      hapticPulse([25, 35, 30]);
       playTinkuSound("aruco_scan", soundMuted || isPreview);
+      setShutterFlash(true);
+      window.setTimeout(() => setShutterFlash(false), 320);
+
       clientRef.current?.send({
         type: "MARKER_DETECTED",
         eventId: makeEventId(),
@@ -243,40 +236,16 @@ export function App() {
         source,
         timestamp: Date.now(),
       });
+
       const ficha =
         currentMission.fichas.find((f) => f.markerId === markerId) ??
         currentMission.fichas[markerId % currentMission.fichas.length]!;
-      setVoiceFeedback(`Enviado: ${MESA_DESIGN[mesaId].nombre} → ${ficha.icono} ${ficha.etiqueta}`);
-      setPendingCapture(null);
-      setMarkerLocked(false);
+      setFeedbackToast(`${MESA_DESIGN[mesaId].nombre} envió ${ficha.icono} ${ficha.etiqueta}`);
     },
     [salaId, currentMission, soundMuted, isPreview]
   );
 
-  const handleSelectNivel = (nivel: NivelEducativo) => {
-    const areas = getAreasForNivel(nivel);
-    const firstArea = areas[0]!;
-    const missions = getMisionesFor(nivel, firstArea.id);
-    const firstMission = missions[0] ?? getMisionesFor(nivel)[0]!;
-    emitMissionChange(nivel, firstArea.id, firstMission.id);
-  };
-
-  const handleSelectArea = (areaId: AreaCurricularId) => {
-    const missions = getMisionesFor(state.nivel, areaId);
-    if (missions[0]) emitMissionChange(state.nivel, areaId, missions[0].id);
-  };
-
-  const handleSelectPhase = (phase: ClassPhase) => {
-    const action: SceneActionKind =
-      phase === "inicio"
-        ? "set_phase_inicio"
-        : phase === "exploracion"
-          ? "set_phase_exploracion"
-          : "set_phase_cierre";
-    emitSceneAction(action);
-  };
-
-  // Cámara ArUco con esquinas dinámicas (Ámbar -> Verde Bosque al bloquear) + confirmación rápida de Mesa
+  // Cámara ArUco con esquinas dinámicas (ámbar -> verde bosque)
   const stopCamera = useCallback(() => {
     if (scanTimerRef.current !== null) {
       window.clearInterval(scanTimerRef.current);
@@ -287,17 +256,17 @@ export function App() {
       streamRef.current = null;
     }
     setCameraActive(false);
-    setMarkerLocked(false);
+    setLockedMarker(null);
   }, []);
 
   const startCamera = async () => {
     setCameraError(null);
     if (isPreview) {
-      setCameraError("Vista previa (?preview=1): abre TinkuTab en pantalla completa para escanear.");
+      setCameraError("Vista previa (?preview=1): abre TinkuTab para activar la cámara.");
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError("Sin cámara disponible. Toca una ficha física abajo para enviarla.");
+      setCameraError("Sin cámara trasera disponible. Usa el obturador para enviar la ficha activa.");
       return;
     }
     try {
@@ -328,32 +297,42 @@ export function App() {
         const detected = scanArucoInRoi(ctx.getImageData(0, 0, 180, 180));
 
         if (detected) {
-          setMarkerLocked(true);
-          hapticPulse(30);
-          setPendingCapture((curr) =>
-            curr && curr.markerId === detected.id
-              ? curr
-              : {
-                  markerId: detected.id,
-                  rotationDeg: detected.rotationDeg,
-                  confidence: detected.confidence,
-                  source: "camera",
-                  mesaId: selectedMesa,
-                }
-          );
+          setLockedMarker({
+            id: detected.id,
+            rotationDeg: detected.rotationDeg,
+            confidence: detected.confidence,
+          });
         } else {
-          setMarkerLocked(false);
+          setLockedMarker(null);
         }
-      }, 260);
+      }, 240);
     } catch (error) {
-      setCameraError(`No se pudo abrir la cámara trasera: ${String(error)}`);
+      setCameraError(`Cámara no disponible: ${String(error)}`);
       stopCamera();
     }
   };
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
-  // Monitor de volumen de micrófono con Web Audio AnalyserNode para el anillo reactivo
+  // Obturador grande con destello y vibración háptica
+  const handleShutterCapture = () => {
+    if (lockedMarker) {
+      emitMarkerCapture(
+        lockedMarker.id,
+        "camera",
+        selectedMesa,
+        lockedMarker.rotationDeg,
+        lockedMarker.confidence
+      );
+      return;
+    }
+    // Si no hay marcador bloqueado aún, envía una ficha rotativa de la misión actual para respaldo fluido en sala
+    const fallbackIdx = state.tables[selectedMesa].contributionsCount % currentMission.fichas.length;
+    const token = currentMission.fichas[fallbackIdx]!;
+    emitMarkerCapture(token.markerId, "simulator", selectedMesa, 0, 1);
+  };
+
+  // Web Audio AnalyserNode para anillo SVG reactivo al volumen del micrófono
   const stopMicMeter = useCallback(() => {
     if (micRafRef.current !== null) {
       cancelAnimationFrame(micRafRef.current);
@@ -394,13 +373,11 @@ export function App() {
           const v = ((buffer[i] ?? 128) - 128) / 128;
           sum += v * v;
         }
-        const rms = Math.sqrt(sum / buffer.length);
-        setMicVolume(Math.min(1, rms * 4.5));
+        setMicVolume(Math.min(1, Math.sqrt(sum / buffer.length) * 4.8));
         micRafRef.current = requestAnimationFrame(tick);
       };
       tick();
     } catch {
-      // Fallback visual suave si el navegador bloquea el stream dual
       setMicVolume(0.35);
     }
   }, [isPreview]);
@@ -411,8 +388,6 @@ export function App() {
     async (transcript: string) => {
       const clean = transcript.trim();
       if (!clean) return;
-      setVoiceFeedback(`Interpretando: "${clean}"...`);
-
       let intent: VoiceCommandIntent = parseVoiceCommandLocally(clean, state.missionId);
       if (status === "online-ws" && intent.intent === "unknown") {
         try {
@@ -431,16 +406,14 @@ export function App() {
             if (parsed.success) intent = parsed.data;
           }
         } catch {
-          // keep local deterministic fallback
+          // keep local fallback
         }
       }
 
-      if (intent.intent === "switch_udl" && intent.udlMode) {
-        emitUdlMode(intent.udlMode);
-      } else if (intent.intent === "scene_action" && intent.sceneAction) {
-        emitSceneAction(intent.sceneAction);
-      } else if (intent.intent === "marker_trigger" && intent.markerId !== undefined) {
-        emitMarkerConfirmed(intent.markerId, "voice", intent.mesaId ?? selectedMesa);
+      if (intent.intent === "switch_udl" && intent.udlMode) emitUdlMode(intent.udlMode);
+      else if (intent.intent === "scene_action" && intent.sceneAction) emitSceneAction(intent.sceneAction);
+      else if (intent.intent === "marker_trigger" && intent.markerId !== undefined) {
+        emitMarkerCapture(intent.markerId, "voice", intent.mesaId ?? selectedMesa);
       } else if (intent.intent === "toggle_tts" && intent.ttsEnabled !== undefined) {
         emitUdlMode(state.udlMode, intent.ttsEnabled);
       }
@@ -453,18 +426,16 @@ export function App() {
         resolvedAction: intent.spokenConfirmation,
         timestamp: Date.now(),
       });
-      setVoiceFeedback(intent.spokenConfirmation);
+      setFeedbackToast(intent.spokenConfirmation);
     },
-    [salaId, state.missionId, state.udlMode, status, selectedMesa, emitUdlMode, emitSceneAction, emitMarkerConfirmed]
+    [salaId, state.missionId, state.udlMode, status, selectedMesa, emitUdlMode, emitSceneAction, emitMarkerCapture]
   );
 
   const stopPushToTalk = useCallback(() => {
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {
-        // already stopped
-      }
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
     }
     stopMicMeter();
     setIsListening(false);
@@ -472,19 +443,18 @@ export function App() {
 
   const startPushToTalk = useCallback(() => {
     if (isPreview) {
-      setVoiceFeedback("Vista previa (?preview=1): abre TinkuTab para usar la voz docente.");
+      setFeedbackToast("Vista previa (?preview=1): abre TinkuTab para usar la voz docente.");
       return;
     }
     if (isListening) {
       stopPushToTalk();
       return;
     }
-
-    hapticPulse(25);
+    hapticPulse(28);
     const win = window as SpeechWindow;
     const SpeechCtor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
     if (!SpeechCtor) {
-      setVoiceFeedback("Dictado de voz no disponible aquí. Usa el campo de comando rápido.");
+      setFeedbackToast("Usa los chips rápidos o abre en Chrome/Edge para dictado es-CL.");
       return;
     }
 
@@ -496,435 +466,388 @@ export function App() {
       const latest = evt.results[evt.results.length - 1];
       const text = latest?.[0]?.transcript ?? "";
       if (text) setLiveTranscript(text);
-      if (latest?.isFinal && text) {
-        void executeVoiceTranscript(text);
-      }
+      if (latest?.isFinal && text) void executeVoiceTranscript(text);
     };
-    rec.onerror = (evt) => {
-      setVoiceFeedback(`Micrófono: ${evt.error}`);
-      stopPushToTalk();
-    };
+    rec.onerror = () => stopPushToTalk();
     rec.onend = () => {
       stopMicMeter();
       setIsListening(false);
     };
     recognitionRef.current = rec;
     setIsListening(true);
-    setLiveTranscript("Escuchando en español de Chile...");
+    setLiveTranscript("Escuchando comando docente (es-CL)...");
     void startMicMeter();
     rec.start();
   }, [isPreview, isListening, stopPushToTalk, executeVoiceTranscript, startMicMeter, stopMicMeter]);
 
-  const pendingFicha = pendingCapture
-    ? currentMission.fichas.find((f) => f.markerId === pendingCapture.markerId) ??
-      currentMission.fichas[pendingCapture.markerId % currentMission.fichas.length]!
-    : null;
+  const ringCircumference = 2 * Math.PI * 52;
+  const ringDashOffset = ringCircumference * (1 - (isListening ? Math.max(0.18, micVolume) : 0));
+
+  const handleSelectNivel = (nivel: NivelEducativo) => {
+    const areas = getAreasForNivel(nivel);
+    const firstArea = areas[0]!;
+    const missions = getMisionesFor(nivel, firstArea.id);
+    const firstMission = missions[0] ?? getMisionesFor(nivel)[0]!;
+    emitMissionChange(nivel, firstArea.id, firstMission.id);
+  };
+
+  const handleSelectArea = (areaId: AreaCurricularId) => {
+    const missions = getMisionesFor(state.nivel, areaId);
+    if (missions[0]) emitMissionChange(state.nivel, areaId, missions[0].id);
+  };
+
+  const handleSelectPhase = (phase: ClassPhase) => {
+    const action: SceneActionKind =
+      phase === "inicio"
+        ? "set_phase_inicio"
+        : phase === "exploracion"
+          ? "set_phase_exploracion"
+          : "set_phase_cierre";
+    emitSceneAction(action, `Momento: ${CLASS_PHASES_META[phase].label}`);
+  };
 
   return (
-    <div className="tab-shell" data-udl={state.udlMode}>
-      {/* Cabecera limpia y ergonómica */}
-      <header className="tab-topbar">
-        <div className="tab-brand">
+    <div className="pocket-shell" data-udl={state.udlMode}>
+      {/* Cabecera compacta de bolsillo */}
+      <header className="pocket-header">
+        <div className="pocket-brand">
           <strong>TinkuTab</strong>
           <input
-            className="sala-badge-input"
+            className="pocket-sala-input"
             value={salaId}
             onChange={(e) => setSalaId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, "") || "AULA-2B")}
             aria-label="Código de sala"
           />
         </div>
 
-        <div className="tab-status-pills">
+        <div className="pocket-status">
+          <span className="mission-pill-mini">{state.nivel}</span>
           <button
             type="button"
-            className="icon-pill"
+            className="mute-chip"
             onClick={() => setSoundMuted((m) => !m)}
-            title="Silenciar sonidos"
+            aria-label="Alternar sonido"
           >
             {soundMuted ? "🔇" : "🔔"}
           </button>
-          <span className={`net-pill net-${status}`}>
-            {status === "online-ws" ? "🟢 Edge" : `🟡 Local${pendingQueue > 0 ? ` (${pendingQueue})` : ""}`}
-          </span>
-          {wakeLockActive && <span className="wake-pill">☀️</span>}
+          <span className={`edge-dot edge-${status}`} title={status === "online-ws" ? "Online Edge" : "Local-First"} />
         </div>
       </header>
 
-      {/* Navegación móvil de pestañas grandes para vista en teléfono */}
-      <nav className="mobile-section-tabs" aria-label="Secciones de batuta docente">
+      {/* Área de trabajo sin scroll (100dvh) según pestaña activa */}
+      <main className="pocket-stage">
+        {/* PESTAÑA 1: MANDO EN VIVO */}
+        {activeTab === "mando" && (
+          <section className="tab-view view-mando" aria-label="Mando en Vivo">
+            {/* Burbuja de transcripción / feedback en vivo */}
+            <div className={`live-bubble ${isListening ? "listening" : ""}`} role="status" aria-live="polite">
+              {isListening ? `🎙️ ${liveTranscript}` : `✨ ${feedbackToast}`}
+            </div>
+
+            {/* Botón Circular Gigante 84px con Anillo SVG Reactivo al Volumen */}
+            <div className="ptt-hero-zone">
+              <div className="ptt-svg-stage">
+                <svg className="ptt-ring-svg" viewBox="0 0 120 120" width="124" height="124" aria-hidden="true">
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#E5DEC9" strokeWidth="7" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="none"
+                    stroke="#D95D39"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringDashOffset}
+                    transform="rotate(-90 60 60)"
+                    className="ptt-svg-progress"
+                  />
+                </svg>
+
+                <button
+                  type="button"
+                  className={`ptt-giant-84 ${isListening ? "listening" : ""}`}
+                  onPointerDown={startPushToTalk}
+                  onPointerUp={() => {
+                    if (isListening) stopPushToTalk();
+                  }}
+                  aria-label="Mantén para hablar"
+                >
+                  <span className="ptt-ico">{isListening ? "🔴" : "🎙️"}</span>
+                  <span className="ptt-txt">{isListening ? "Habla" : "Hablar"}</span>
+                </button>
+              </div>
+              <span className="ptt-hint">Mantén para hablar · Comando docente es-CL</span>
+            </div>
+
+            {/* Chips de órdenes rápidas */}
+            <div className="quick-chips-row">
+              <button
+                type="button"
+                className="order-chip"
+                onClick={() => emitUdlMode("pictogramas")}
+              >
+                🖼️ Mostrar pictogramas
+              </button>
+              <button
+                type="button"
+                className="order-chip"
+                onClick={() => handleSelectPhase("exploracion")}
+              >
+                🧭 Pasar a exploración
+              </button>
+              <button
+                type="button"
+                className="order-chip"
+                onClick={() => emitSceneAction("read_prompt", "Leyendo consigna en pizarra (es-CL)")}
+              >
+                🗣️ Leer consigna
+              </button>
+            </div>
+
+            {/* Dos pulsadores físicos amplios: Campana Amable y Siguiente Turno (mostrando mesa en turno) */}
+            <div className="physical-pushers">
+              <button
+                type="button"
+                className="pusher-btn bell"
+                onClick={() => emitSceneAction("attention_bell", "🔔 Campana amable enviada al Proyector 3D")}
+              >
+                <span className="pusher-ico">🔔</span>
+                <div>
+                  <strong>Campana Amable</strong>
+                  <small>Atención al frente</small>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="pusher-btn turn"
+                style={{ borderColor: currentTurnDesign.colorHex }}
+                onClick={() => emitSceneAction("turn_change", `🔄 Turno siguiente en curso`)}
+              >
+                <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(currentTurnMesa, 30) }} />
+                <div>
+                  <strong>Siguiente Turno</strong>
+                  <small>En turno: {currentTurnDesign.nombre}</small>
+                </div>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* PESTAÑA 2: ESCÁNER ARUCO */}
+        {activeTab === "escaner" && (
+          <section className="tab-view view-escaner" aria-label="Escáner ArUco">
+            {/* Selector rápido de mesa M1–M6 con figura geométrica */}
+            <div className="fast-mesa-bar" role="group" aria-label="Mesa destino">
+              {MESAS_AULA.map((mesaId) => {
+                const design = MESA_DESIGN[mesaId];
+                const active = selectedMesa === mesaId;
+                return (
+                  <button
+                    key={mesaId}
+                    type="button"
+                    className={active ? "m-pill active" : "m-pill"}
+                    style={{
+                      borderColor: active ? design.colorHex : undefined,
+                      backgroundColor: active ? design.softBgHex : undefined,
+                    }}
+                    onClick={() => {
+                      hapticPulse(14);
+                      setSelectedMesa(mesaId);
+                    }}
+                  >
+                    <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 18) }} />
+                    <strong>M{design.numero}</strong>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Visor de cámara amplio con esquinas dinámicas Ámbar -> Verde Bosque + Destello */}
+            <div className={`scanner-stage ${lockedMarker ? "locked" : ""}`}>
+              <video ref={videoRef} playsInline muted className="scanner-video" />
+              <canvas ref={canvasRef} className="hidden-canvas" />
+              {shutterFlash && <div className="shutter-flash-veil" aria-hidden="true" />}
+
+              <div className="sc-corner tl" />
+              <div className="sc-corner tr" />
+              <div className="sc-corner bl" />
+              <div className="sc-corner br" />
+
+              <div className={`sc-status-pill ${lockedMarker ? "ok" : ""}`}>
+                {lockedMarker
+                  ? `✅ Bloqueado ArUco #${lockedMarker.id} · Listo para capturar`
+                  : cameraActive
+                    ? "🟡 Buscando marcadores ArUco 4×4..."
+                    : `Mesa lista: ${MESA_DESIGN[selectedMesa].nombre}`}
+              </div>
+
+              {!cameraActive && (
+                <div className="scanner-idle">
+                  <button type="button" className="activate-cam-btn" onClick={() => void startCamera()}>
+                    📷 Activar Cámara Trasera
+                  </button>
+                  {cameraError && <small className="cam-err">{cameraError}</small>}
+                </div>
+              )}
+            </div>
+
+            {/* Obturador Grande con destello y vibración háptica */}
+            <div className="shutter-bar">
+              <div className="shutter-meta">
+                <strong>{MESA_DESIGN[selectedMesa].nombre}</strong>
+                <small>{totalCaptures} capturas en sala</small>
+              </div>
+              <button
+                type="button"
+                className={`shutter-btn ${lockedMarker ? "ready" : ""}`}
+                onClick={handleShutterCapture}
+                aria-label="Capturar y enviar ficha ArUco"
+              >
+                <span className="shutter-inner" />
+              </button>
+              <button
+                type="button"
+                className="cam-toggle-mini"
+                onClick={cameraActive ? stopCamera : () => void startCamera()}
+              >
+                {cameraActive ? "⏹️ Parar" : "📷 Cam"}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* PESTAÑA 3: CLASE Y DUA */}
+        {activeTab === "clase" && (
+          <section className="tab-view view-clase" aria-label="Clase y DUA">
+            {/* Interruptores táctiles grandes (64px) para DUA */}
+            <div className="dua-switches-stack">
+              {(
+                [
+                  { id: "pictogramas", icon: "🖼️", label: "Pictogramas", sub: "Tarjetas ilustradas NT1–1.°B" },
+                  { id: "alto_contraste", icon: "◐", label: "Alto Contraste", sub: "Fondo crema y tinta negra 3px" },
+                  { id: "lectura_facil", icon: "📖", label: "Lectura Fácil", sub: "Pasos cortos y palabras clave" },
+                ] as const
+              ).map((sw) => {
+                const on = state.udlMode === sw.id;
+                return (
+                  <button
+                    key={sw.id}
+                    type="button"
+                    className={`dua-switch-64 ${on ? "on" : ""}`}
+                    onClick={() => toggleUdlSwitch(sw.id)}
+                    aria-pressed={on}
+                  >
+                    <span className="sw-left">
+                      <span className="sw-ico">{sw.icon}</span>
+                      <span>
+                        <strong>{sw.label}</strong>
+                        <small>{sw.sub}</small>
+                      </span>
+                    </span>
+                    <span className={`sw-track ${on ? "on" : ""}`}>
+                      <span className="sw-knob" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Grilla táctil de Nivel MINEDUC */}
+            <div className="clase-group">
+              <span className="clase-lbl">Nivel Escolar (MINEDUC)</span>
+              <div className="nivel-compact-grid">
+                {NIVELES_EDUCATIVOS.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className={state.nivel === n.id ? "lvl-pill active" : "lvl-pill"}
+                    onClick={() => handleSelectNivel(n.id)}
+                  >
+                    {n.etiquetaCorta}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Asignatura */}
+            <div className="clase-group">
+              <span className="clase-lbl">
+                {state.nivel === "NT1" || state.nivel === "NT2" ? "Núcleo BCEP" : "Asignatura"}
+              </span>
+              <select
+                className="clase-select"
+                value={state.areaId}
+                onChange={(e) => handleSelectArea(e.target.value as AreaCurricularId)}
+              >
+                {areasForNivel.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.icono} {a.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Momento de Clase */}
+            <div className="clase-group">
+              <span className="clase-lbl">Momento de la Clase</span>
+              <div className="moment-grid">
+                {CLASS_PHASES_ORDER.map((phase) => (
+                  <button
+                    key={phase}
+                    type="button"
+                    className={state.classPhase === phase ? "moment-pill active" : "moment-pill"}
+                    onClick={() => handleSelectPhase(phase)}
+                  >
+                    {CLASS_PHASES_META[phase].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Barra Inferior Fija de 3 Pestañas Táctiles Grandes */}
+      <nav className="pocket-tabs-nav" aria-label="Navegación principal TinkuTab">
         <button
           type="button"
-          className={activeTab === "batuta" ? "sec-tab active" : "sec-tab"}
+          className={activeTab === "mando" ? "ptab active" : "ptab"}
           onClick={() => {
             hapticPulse(12);
-            setActiveTab("batuta");
+            setActiveTab("mando");
           }}
         >
-          🎛️ Batuta y DUA
+          <span className="ptab-ico">🎙️</span>
+          <span>Mando en Vivo</span>
         </button>
+
         <button
           type="button"
-          className={activeTab === "escaner" ? "sec-tab active" : "sec-tab"}
+          className={activeTab === "escaner" ? "ptab active" : "ptab"}
           onClick={() => {
             hapticPulse(12);
             setActiveTab("escaner");
           }}
         >
-          📷 Escáner ({totalCaptures})
+          <span className="ptab-ico">📷</span>
+          <span>Escáner ArUco</span>
+          {totalCaptures > 0 && <em className="ptab-count">{totalCaptures}</em>}
         </button>
+
         <button
           type="button"
-          className={activeTab === "clase" ? "sec-tab active" : "sec-tab"}
+          className={activeTab === "clase" ? "ptab active" : "ptab"}
           onClick={() => {
             hapticPulse(12);
             setActiveTab("clase");
           }}
         >
-          📚 Clase MINEDUC
+          <span className="ptab-ico">🧩</span>
+          <span>Clase y DUA</span>
         </button>
       </nav>
-
-      {/* Cuerpo principal (3 columnas en TAB5 1280x720 / pestañas en móvil con 1 mano) */}
-      <main className="tab-workspace">
-        {/* PANEL 1: Batuta de Aula + DUA + Momentos */}
-        <section className={`tab-panel ${activeTab === "batuta" ? "mobile-show" : ""}`}>
-          <h2>Señales Amables de Aula</h2>
-          <div className="classroom-signals-grid">
-            <button
-              type="button"
-              className="signal-big-btn bell"
-              onClick={() => emitSceneAction("attention_bell")}
-            >
-              <span className="sig-ico">🔔</span>
-              <span>
-                <strong>Campana de Atención</strong>
-                <small>Señal amable en pizarra</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="signal-big-btn turn"
-              onClick={() => emitSceneAction("turn_change")}
-            >
-              <span className="sig-ico">🔄</span>
-              <span>
-                <strong>Cambio de Turno</strong>
-                <small>Rota protagonismo en mesa</small>
-              </span>
-            </button>
-          </div>
-
-          <h3>Momento de la Clase</h3>
-          <div className="phase-cards-grid">
-            {CLASS_PHASES_ORDER.map((phase) => (
-              <button
-                key={phase}
-                type="button"
-                className={state.classPhase === phase ? "touch-card active" : "touch-card"}
-                onClick={() => handleSelectPhase(phase)}
-              >
-                <strong>{CLASS_PHASES_META[phase].label}</strong>
-              </button>
-            ))}
-          </div>
-
-          <h3>Accesibilidad DUA en Vivo</h3>
-          <div className="udl-cards-grid">
-            {(Object.keys(UDL_MODES_META) as UdlMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={state.udlMode === mode ? "touch-card udl-active" : "touch-card"}
-                onClick={() => emitUdlMode(mode)}
-              >
-                <span className="touch-ico">{UDL_MODES_META[mode].icono}</span>
-                <strong>{UDL_MODES_META[mode].nombre}</strong>
-              </button>
-            ))}
-          </div>
-
-          <div className="quick-scene-row">
-            <button type="button" className="mini-act-btn" onClick={() => emitSceneAction("toggle_pause")}>
-              {state.paused ? "▶️ Reanudar" : "⏸️ Pausa"}
-            </button>
-            <button type="button" className="mini-act-btn" onClick={() => emitSceneAction("trigger_hint")}>
-              💡 Pista DUA
-            </button>
-            <button type="button" className="mini-act-btn" onClick={() => emitSceneAction("celebrate")}>
-              🎉 Celebrar
-            </button>
-            <button type="button" className="mini-act-btn danger" onClick={() => emitSceneAction("reset_scene")}>
-              🔄 Reiniciar
-            </button>
-          </div>
-        </section>
-
-        {/* PANEL 2: Visor ArUco 4x4 con esquinas dinámicas Ámbar -> Verde Bosque + Confirmación de Mesa */}
-        <section className={`tab-panel ${activeTab === "escaner" ? "mobile-show" : ""}`}>
-          <div className="panel-title-row">
-            <h2>Escáner ArUco 4×4</h2>
-            <span className={markerLocked ? "lock-pill locked" : "lock-pill"}>
-              {markerLocked ? "✅ Marcador bloqueado" : "🟡 Buscando 4 esquinas..."}
-            </span>
-          </div>
-
-          {/* Selector de Mesa 1 a 6 con Okabe-Ito + Forma Geométrica SVG */}
-          <div className="mesa-grid-6" role="group" aria-label="Elegir mesa anónima">
-            {MESAS_AULA.map((mesaId) => {
-              const design = MESA_DESIGN[mesaId];
-              const active = selectedMesa === mesaId;
-              return (
-                <button
-                  key={mesaId}
-                  type="button"
-                  className={active ? "mesa-chip active" : "mesa-chip"}
-                  style={{
-                    borderColor: active ? design.colorHex : undefined,
-                    backgroundColor: active ? design.softBgHex : undefined,
-                  }}
-                  onClick={() => {
-                    hapticPulse(14);
-                    setSelectedMesa(mesaId);
-                  }}
-                >
-                  <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 20) }} />
-                  <span>{design.nombre}</span>
-                  <small>{state.tables[mesaId].contributionsCount}</small>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className={`camera-box ${markerLocked ? "is-locked" : ""}`}>
-            <video ref={videoRef} playsInline muted className="cam-video" />
-            <canvas ref={canvasRef} className="hidden-canvas" />
-            {/* 4 esquinas dinámicas Ámbar -> Verde Bosque */}
-            <div className="corner tl" />
-            <div className="corner tr" />
-            <div className="corner bl" />
-            <div className="corner br" />
-
-            {!cameraActive && (
-              <div className="camera-idle">
-                <button type="button" className="cam-start-btn" onClick={() => void startCamera()}>
-                  📷 Activar Escáner de Bitácora
-                </button>
-                <p>Sin biometría ni rostros · Solo marcadores ArUco 4×4</p>
-              </div>
-            )}
-          </div>
-
-          {cameraActive && (
-            <button type="button" className="mini-act-btn danger" onClick={stopCamera}>
-              ⏹️ Detener Cámara
-            </button>
-          )}
-          {cameraError && <p className="err-msg">{cameraError}</p>}
-
-          {/* Vista previa rápida para confirmar Mesa 1–6 antes de enviar */}
-          {pendingCapture && pendingFicha && (
-            <div className="confirm-capture-card">
-              <div className="confirm-head">
-                <span className="confirm-ico">{pendingFicha.icono}</span>
-                <div>
-                  <strong>{pendingFicha.etiqueta}</strong>
-                  <small>ArUco #{pendingCapture.markerId} · Elige o confirma la mesa</small>
-                </div>
-              </div>
-              <div className="confirm-mesas">
-                {MESAS_AULA.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={pendingCapture.mesaId === m ? "c-mesa active" : "c-mesa"}
-                    style={{ borderColor: MESA_DESIGN[m].colorHex }}
-                    onClick={() => setPendingCapture({ ...pendingCapture, mesaId: m })}
-                  >
-                    <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(m, 16) }} />M{MESA_DESIGN[m].numero}
-                  </button>
-                ))}
-              </div>
-              <div className="confirm-btns">
-                <button
-                  type="button"
-                  className="confirm-send-btn"
-                  onClick={() =>
-                    emitMarkerConfirmed(
-                      pendingCapture.markerId,
-                      pendingCapture.source,
-                      pendingCapture.mesaId,
-                      pendingCapture.rotationDeg,
-                      pendingCapture.confidence
-                    )
-                  }
-                >
-                  ✅ Enviar a {MESA_DESIGN[pendingCapture.mesaId].nombre}
-                </button>
-                <button
-                  type="button"
-                  className="confirm-cancel-btn"
-                  onClick={() => setPendingCapture(null)}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Simulador táctil rápido de fichas manipulativas */}
-          <div className="tokens-quick-grid">
-            {currentMission.fichas.map((ficha) => (
-              <button
-                key={ficha.markerId}
-                type="button"
-                className="token-touch-btn"
-                onClick={() => {
-                  hapticPulse(15);
-                  setPendingCapture({
-                    markerId: ficha.markerId,
-                    rotationDeg: 0,
-                    confidence: 1,
-                    source: "simulator",
-                    mesaId: selectedMesa,
-                  });
-                }}
-              >
-                <span
-                  className="token-aruco-mini"
-                  dangerouslySetInnerHTML={{ __html: renderArucoSvg(ficha.markerId, 34) }}
-                />
-                <span className="token-lbl">
-                  {ficha.icono} {ficha.etiqueta}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* PANEL 3: Currículum MINEDUC NT1–4°B + Comando Rápido de Texto */}
-        <section className={`tab-panel ${activeTab === "clase" ? "mobile-show" : ""}`}>
-          <h2>Currículum MINEDUC (NT1–4.°B)</h2>
-
-          <div className="nivel-touch-grid">
-            {NIVELES_EDUCATIVOS.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                className={state.nivel === n.id ? "touch-card active" : "touch-card"}
-                onClick={() => handleSelectNivel(n.id)}
-              >
-                <strong>{n.etiquetaCorta}</strong>
-                <small>{n.edadAproximada}</small>
-              </button>
-            ))}
-          </div>
-
-          <label className="select-block">
-            <span>{state.nivel === "NT1" || state.nivel === "NT2" ? "Núcleo BCEP" : "Asignatura"}</span>
-            <select
-              value={state.areaId}
-              onChange={(e) => handleSelectArea(e.target.value as AreaCurricularId)}
-            >
-              {areasForNivel.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.icono} {a.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="select-block">
-            <span>Misión ({currentMission.oaCodigo})</span>
-            <select
-              value={state.missionId}
-              onChange={(e) => emitMissionChange(state.nivel, state.areaId, e.target.value)}
-            >
-              {misionesForArea.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.titulo}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <p className="oa-box">{currentMission.oaDescripcion}</p>
-
-          <form
-            className="text-cmd-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void executeVoiceTranscript(manualVoiceText);
-              setManualVoiceText("");
-            }}
-          >
-            <input
-              type="text"
-              value={manualVoiceText}
-              onChange={(e) => setManualVoiceText(e.target.value)}
-              placeholder='Comando escrito: "pictogramas", "pista"...'
-            />
-            <button type="submit">Enviar</button>
-          </form>
-        </section>
-      </main>
-
-      {/* Burbuja de transcripción / retroalimentación en vivo */}
-      {(liveTranscript || voiceFeedback) && (
-        <div className="transcript-bubble" role="status" aria-live="polite">
-          {isListening ? `🎙️ ${liveTranscript}` : `✨ ${voiceFeedback}`}
-        </div>
-      )}
-
-      {/* DOCK INFERIOR FIJO THUMB-ZONE: Escanear (58px) | Voz Gigante (76px + anillo volumen) | TTS (58px) */}
-      <footer className="thumb-dock" aria-label="Controles principales para una mano">
-        <button
-          type="button"
-          className="dock-side-btn"
-          onClick={() => {
-            hapticPulse(16);
-            setActiveTab("escaner");
-            if (!cameraActive && !isPreview) void startCamera();
-          }}
-          aria-label="Escanear Bitácora"
-        >
-          <span className="dock-side-ico">📷</span>
-          <span className="dock-side-lbl">Escanear</span>
-          <span className="dock-count-badge">{totalCaptures}</span>
-        </button>
-
-        <div className="ptt-ring-wrapper">
-          <div
-            className={`ptt-volume-ring ${isListening ? "active" : ""}`}
-            style={{
-              transform: `scale(${1 + micVolume * 0.55})`,
-              opacity: isListening ? 0.35 + micVolume * 0.65 : 0,
-            }}
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            className={`dock-ptt-giant ${isListening ? "listening" : ""}`}
-            onPointerDown={startPushToTalk}
-            onPointerUp={() => {
-              if (isListening) stopPushToTalk();
-            }}
-            aria-label="Mantén para hablar (Voz)"
-          >
-            <span className="ptt-mic-ico">{isListening ? "🔴" : "🎙️"}</span>
-            <span className="ptt-mic-lbl">{isListening ? "Habla..." : "Voz"}</span>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className="dock-side-btn tts"
-          onClick={() => emitSceneAction("read_prompt")}
-          aria-label="Leer en Voz Alta (TTS)"
-        >
-          <span className="dock-side-ico">🔊</span>
-          <span className="dock-side-lbl">Leer TTS</span>
-        </button>
-      </footer>
     </div>
   );
 }

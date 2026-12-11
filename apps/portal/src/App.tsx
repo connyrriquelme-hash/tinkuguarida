@@ -20,54 +20,85 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 type DomainPreference = "auto" | "custom" | "pages";
+type CycleStep = 1 | 2 | 3;
+
+const REVERSE_PHYGITAL_CYCLE: readonly {
+  step: CycleStep;
+  title: string;
+  desc: string;
+  icon: string;
+  targets: readonly PortalAppId[];
+}[] = [
+  {
+    step: 1,
+    title: "1. Imprime en Bitácora",
+    desc: "Cada mesa trabaja con papel, lápiz y fichas ArUco 4×4",
+    icon: "📄",
+    targets: ["bitacora"],
+  },
+  {
+    step: 2,
+    title: "2. Media con TinkuTab",
+    desc: "El docente escanea fichas y dirige con voz desde su móvil",
+    icon: "📱",
+    targets: ["tinkutab"],
+  },
+  {
+    step: 3,
+    title: "3. Proyecta y Analiza",
+    desc: "El bioma 3D cobra vida y UTP revisa equidad sin PII",
+    icon: "🏔️",
+    targets: ["proyector", "observatorio"],
+  },
+];
 
 const PORTAL_APPS: readonly PortalAppDescriptor[] = [
   {
     id: "proyector",
     title: "Proyector 3D Tinku",
     roleLabel: "Para los niños · Pantalla de Sala",
-    subtitle: "Escenarios 3D interactivos con consignas en Andika, apoyos DUA en vivo y voz es-CL.",
+    subtitle: "Escenario natural chileno en hemiciclo 3D, cartelera en Andika y galería Polaroid.",
     baseUrl: "https://proyector.tinkuguarida.app",
     pagesFallbackUrl: "https://tinkuguarida-proyector.pages.dev",
-    accentVar: "var(--accent-river)",
     accentHex: "#1D6FA5",
-    highlights: ["6 Biomas 3D", "3 Momentos de Clase", "Galería Viva"],
+    cycleStep: 3,
+    highlights: ["100vw Escenario 3D", "3 Estaciones de Clase", "Tarjetas Polaroid"],
     supportsPreviewParam: true,
   },
   {
     id: "tinkutab",
     title: "TinkuTab",
     roleLabel: "Para el docente · Batuta Móvil",
-    subtitle: "Control con una mano de pie en sala: voz Push-to-Talk, escáner ArUco 4×4 y campana amable.",
+    subtitle: "Batuta táctil de bolsillo 100dvh sin scroll: voz 84px, escáner ArUco y campana amable.",
     baseUrl: "https://tab.tinkuguarida.app",
     pagesFallbackUrl: "https://tinkuguarida-tab.pages.dev",
-    accentVar: "var(--brand-tinku)",
     accentHex: "#D95D39",
-    highlights: ["Ergonomía Thumb-Zone", "Voz + Escáner ArUco", "Campana Amable"],
+    cycleStep: 2,
+    highlights: ["3 Pestañas sin Scroll", "Botón Voz 84px", "Campana y Turnos"],
     supportsPreviewParam: true,
   },
   {
     id: "observatorio",
     title: "Observatorio UTP",
     roleLabel: "Para equipo UTP · Analítica",
-    subtitle: "Índice de equidad entre mesas, uso de apoyos DUA y descarga CSV sin datos personales.",
+    subtitle: "Cuaderno de evidencia pedagógica con síntesis automática, equidad y Acta UTP imprimible.",
     baseUrl: "https://utp.tinkuguarida.app",
     pagesFallbackUrl: "https://tinkuguarida-utp.pages.dev",
-    accentVar: "var(--accent-forest)",
     accentHex: "#2A7B5C",
-    highlights: ["Cero PII Escolar", "Equidad Mesa 1–6", "Exportación CSV"],
+    cycleStep: 3,
+    highlights: ["Síntesis Automática", "Imprimir Acta UTP", "CSV Cero PII"],
     supportsPreviewParam: false,
   },
   {
     id: "bitacora",
     title: "Bitácora Tinku",
     roleLabel: "Para las mesas · Ficha Imprimible",
-    subtitle: "Personalizador Carta/A4 con pautas de escritura NT1–4.°B y marcadores ArUco 4×4 protegidos.",
+    subtitle: "Taller editorial con mesa de corte, plantillas NT1–4.°B y Set Completo de 6 Mesas.",
     baseUrl: "https://bitacora.tinkuguarida.app",
     pagesFallbackUrl: "https://tinkuguarida-bitacora.pages.dev",
-    accentVar: "var(--accent-lilac)",
     accentHex: "#8E5EC6",
-    highlights: ["Pautas NT1 a 4.°B", "Consigna Editable", "Impresión Limpia"],
+    cycleStep: 1,
+    highlights: ["Set 6 Mesas en Lote", "Pautas NT1–4.°B", "ArUco 4mm Protegido"],
     supportsPreviewParam: false,
   },
 ];
@@ -120,9 +151,7 @@ export function App() {
   const areasForNivel = useMemo(() => getAreasForNivel(nivel), [nivel]);
   const [asignatura, setAsignatura] = useState<AreaCurricularId>(() => {
     const param = initialParams.get("asignatura") as AreaCurricularId | null;
-    const valid = getAreasForNivel(
-      (initialParams.get("nivel") as NivelEducativo) || "2B"
-    );
+    const valid = getAreasForNivel((initialParams.get("nivel") as NivelEducativo) || "2B");
     if (param && valid.some((a) => a.id === param)) return param;
     return valid[0]!.id;
   });
@@ -131,6 +160,9 @@ export function App() {
     () => sanitizeSala(initialParams.get("sala") ?? "AULA-2B") || "AULA-2B"
   );
   const salaCode = useMemo(() => sanitizeSala(salaInput) || `AULA-${nivel}`, [salaInput, nivel]);
+
+  const [activeCycleStep, setActiveCycleStep] = useState<CycleStep | null>(null);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   const [udlView, setUdlView] = useState<UdlMode>("estandar");
   const [soundMuted, setSoundMuted] = useState(false);
@@ -144,10 +176,10 @@ export function App() {
   });
 
   const [cardModes, setCardModes] = useState<Record<PortalAppId, PreviewMode>>({
-    proyector: "live",
-    tinkutab: "live",
-    observatorio: "live",
-    bitacora: "live",
+    proyector: "illustration",
+    tinkutab: "illustration",
+    observatorio: "illustration",
+    bitacora: "illustration",
   });
 
   const [health, setHealth] = useState<HealthState>({ status: "checking", latencyMs: null });
@@ -172,11 +204,7 @@ export function App() {
   };
 
   const queryParams = useMemo(() => {
-    const p = new URLSearchParams({
-      sala: salaCode,
-      nivel,
-      asignatura,
-    });
+    const p = new URLSearchParams({ sala: salaCode, nivel, asignatura });
     return p.toString();
   }, [salaCode, nivel, asignatura]);
 
@@ -271,20 +299,20 @@ export function App() {
   const toggleSingleCardMode = (id: PortalAppId) => {
     setCardModes((prev) => ({
       ...prev,
-      [id]: prev[id] === "live" ? "schematic" : "live",
+      [id]: prev[id] === "live" ? "illustration" : "live",
     }));
   };
 
   return (
     <div className="portal-shell" data-udl={udlView}>
-      {/* Cabecera acogedora con píldora técnica discreta y colapsable arriba a la derecha */}
+      {/* Cabecera Mesa de Trabajo Docente */}
       <header className="portal-header">
         <div className="header-brand">
-          <div className="brand-eyebrow">MINEDUC CHILE · PREKÍNDER (NT1) A 4.° BÁSICO</div>
+          <div className="brand-eyebrow">MESA DE TRABAJO DOCENTE · MINEDUC NT1 A 4.° BÁSICO</div>
           <h1>TinkuAula · Aula Físico-Digital</h1>
           <p className="brand-lead">
-            Los niños trabajan con lápiz, papel y fichas manipulativas <strong>ArUco 4×4</strong> en
-            sus mesas; la pizarra 3D colectiva cobra vida sin pantallas individuales.
+            Diseñado para el ritmo real de la sala chilena: material tangible en las mesas, batuta
+            móvil docente y proyección 3D colectiva con <strong>Cero PII</strong>.
           </p>
         </div>
 
@@ -315,14 +343,12 @@ export function App() {
               type="button"
               className="util-btn"
               onClick={() => setSoundMuted((m) => !m)}
-              title={soundMuted ? "Activar sonidos de marimba" : "Silenciar sonidos pedagógicos"}
-              aria-label="Alternar sonido pedagógico"
+              title="Silenciar o activar sonidos pedagógicos"
             >
               {soundMuted ? "🔇" : "🔔"}
             </button>
           </div>
 
-          {/* Píldora discreta colapsable de salud API + selector DNS */}
           <div className="tech-pill-wrap">
             <button
               type="button"
@@ -331,7 +357,7 @@ export function App() {
               aria-expanded={techDrawerOpen}
             >
               <span className="health-dot" />
-              <span className="tech-pill-text">
+              <span>
                 {health.status === "online"
                   ? `Edge OK${health.latencyMs !== null ? ` · ${health.latencyMs} ms` : ""}`
                   : health.status === "checking"
@@ -352,7 +378,7 @@ export function App() {
                   <code>{health.privacyMode ?? "strict-zero-pii"}</code>
                 </div>
                 <div className="tech-dns-group">
-                  <span>Ruta de entornos:</span>
+                  <span>Ruta DNS de entornos:</span>
                   <div className="dns-btns">
                     <button
                       type="button"
@@ -386,7 +412,7 @@ export function App() {
                     showToast("Estado de red y DNS actualizado");
                   }}
                 >
-                  🔄 Comprobar conexión ahora
+                  🔄 Comprobar ahora
                 </button>
               </div>
             )}
@@ -394,12 +420,42 @@ export function App() {
         </div>
       </header>
 
-      {/* Pre-configurador Interactivo de Clase + QR Móvil */}
-      <section className="preconfig-panel" aria-label="Pre-configurador Interactivo de Clase">
-        <div className="preconfig-fields">
-          <div className="preconfig-head">
-            <h2>Prepara tu clase en 10 segundos</h2>
-            <code className="propagated-code">?{queryParams}</code>
+      {/* Diagrama Interactivo Horizontal de 3 Pasos del Ciclo Físico-Digital Inverso */}
+      <section className="cycle-strip" aria-label="Ciclo Físico-Digital Inverso en 3 pasos">
+        {REVERSE_PHYGITAL_CYCLE.map((item, idx) => {
+          const isSelected = activeCycleStep === item.step;
+          return (
+            <div key={item.step} className="cycle-step-wrap">
+              <button
+                type="button"
+                className={`cycle-step-btn ${isSelected ? "active" : ""}`}
+                onMouseEnter={() => setActiveCycleStep(item.step)}
+                onMouseLeave={() => setActiveCycleStep(null)}
+                onFocus={() => setActiveCycleStep(item.step)}
+                onClick={() => setActiveCycleStep((curr) => (curr === item.step ? null : item.step))}
+              >
+                <span className="cycle-icon">{item.icon}</span>
+                <div>
+                  <strong>{item.title}</strong>
+                  <small>{item.desc}</small>
+                </div>
+              </button>
+              {idx < REVERSE_PHYGITAL_CYCLE.length - 1 && (
+                <span className="cycle-arrow" aria-hidden="true">
+                  →
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Ticket de Aula con Muescas Laterales Troqueladas + Talón QR Ampliable */}
+      <section className="classroom-ticket" aria-label="Ticket de Aula">
+        <div className="ticket-main">
+          <div className="ticket-top">
+            <span className="ticket-stamp">🎟️ TICKET DE AULA</span>
+            <code className="ticket-query">?{queryParams}</code>
           </div>
 
           <div className="nivel-pills-row" role="group" aria-label="Seleccionar nivel escolar">
@@ -416,7 +472,7 @@ export function App() {
             ))}
           </div>
 
-          <div className="preconfig-row">
+          <div className="ticket-inputs-row">
             <label className="input-group">
               <span>{nivel === "NT1" || nivel === "NT2" ? "Núcleo BCEP" : "Asignatura MINEDUC"}</span>
               <select
@@ -431,7 +487,7 @@ export function App() {
               </select>
             </label>
 
-            <label className="input-group sala-group">
+            <label className="input-group">
               <span>Código de Sala</span>
               <div className="sala-inline">
                 <input
@@ -449,51 +505,61 @@ export function App() {
                     playTinkuSound("turn_change", soundMuted);
                   }}
                 >
-                  ✨ Generar ({`AULA-${nivel}`})
+                  🎲 Aleatorio
                 </button>
               </div>
             </label>
           </div>
         </div>
 
-        {/* Código QR local para el celular docente */}
-        <div className="qr-card">
-          <div
-            className="qr-frame"
-            aria-label={`Código QR para abrir TinkuTab en la sala ${salaCode}`}
-            dangerouslySetInnerHTML={{ __html: qrSvg }}
-          />
-          <div className="qr-copy">
-            <span className="qr-tag">CELULAR DOCENTE · TINKUTAB</span>
-            <strong>Escanea y controla tu aula</strong>
-            <p className="qr-hint">
-              Abre <code>{salaCode}</code> ({nivel}) directamente en tu teléfono sin instalar apps.
-            </p>
-            <div className="qr-btns">
+        <div className="ticket-perforation" aria-hidden="true" />
+
+        {/* Talón del Ticket con QR local + botón ampliar para pizarra */}
+        <div className="ticket-stub">
+          <button
+            type="button"
+            className="qr-frame-btn"
+            onClick={() => setQrModalOpen(true)}
+            title="Ampliar código QR en pantalla grande"
+            aria-label="Ampliar código QR para escanear desde pizarra"
+          >
+            <div className="qr-svg-box" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <span className="qr-zoom-hint">🔍 Ampliar QR</span>
+          </button>
+
+          <div className="stub-copy">
+            <span className="qr-tag">BATUTA MÓVIL · TINKUTAB</span>
+            <strong>Sala {salaCode}</strong>
+            <div className="stub-actions">
+              <button
+                type="button"
+                className="qr-copy-btn"
+                onClick={() => void handleCopyLink(tabMobileUrl, "Ticket de Sala (TinkuTab)")}
+              >
+                📋 Copiar enlace
+              </button>
               <a
                 href={tabMobileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="qr-open-btn"
               >
-                Abrir TinkuTab ↗
+                Abrir ↗
               </a>
-              <button
-                type="button"
-                className="qr-copy-btn"
-                onClick={() => void handleCopyLink(tabMobileUrl, "TinkuTab móvil")}
-              >
-                📋 Copiar
-              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Grilla 2x2 de los 4 Entornos */}
+      {/* Grilla 2x2 de Tarjetas con Ilustración Vectorial Original / Vista Previa */}
       <main className="portal-grid" aria-label="Entornos del ecosistema TinkuAula">
         {PORTAL_APPS.map((app) => {
           const resolved = resolveAppBase(app);
+          const highlighted =
+            activeCycleStep !== null &&
+            REVERSE_PHYGITAL_CYCLE.some(
+              (c) => c.step === activeCycleStep && c.targets.includes(app.id)
+            );
           return (
             <PortalThumbCard
               key={app.id}
@@ -503,6 +569,7 @@ export function App() {
               queryParams={queryParams}
               salaCode={salaCode}
               mode={cardModes[app.id]}
+              highlighted={highlighted}
               onToggleMode={() => toggleSingleCardMode(app.id)}
               onCopyLink={(url, title) => void handleCopyLink(url, title)}
             />
@@ -514,6 +581,52 @@ export function App() {
         <span>TinkuAula · Orquestación Físico-Digital Inversa · Privacidad Escolar (Cero PII)</span>
         <span className="mono-code">tinkuguarida.app</span>
       </footer>
+
+      {/* Modal QR Ampliado para Pizarra de Sala */}
+      {qrModalOpen && (
+        <div
+          className="qr-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Código QR ampliado de TinkuTab"
+          onClick={() => setQrModalOpen(false)}
+        >
+          <div className="qr-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="qr-modal-head">
+              <div>
+                <span className="qr-tag">ESCANEA CON TU TELÉFONO DOCENTE</span>
+                <h2>TinkuTab · Sala {salaCode} ({nivel})</h2>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setQrModalOpen(false)}
+              >
+                ✕ Cerrar
+              </button>
+            </div>
+            <div className="qr-modal-svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <code className="qr-modal-url">{tabMobileUrl}</code>
+            <div className="qr-modal-actions">
+              <button
+                type="button"
+                className="qr-copy-btn"
+                onClick={() => void handleCopyLink(tabMobileUrl, "TinkuTab móvil")}
+              >
+                📋 Copiar enlace
+              </button>
+              <a
+                href={tabMobileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="qr-open-btn"
+              >
+                Abrir TinkuTab aquí ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="toast-banner" role="status" aria-live="polite">

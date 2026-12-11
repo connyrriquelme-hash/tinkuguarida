@@ -34,13 +34,16 @@ const WORKER_WS_URL = import.meta.env.VITE_WS_URL as string | undefined;
 const KEYWORD_HIGHLIGHT_RE =
   /\b(bosque|agua|sol|araucaria|balanza|bloques|números|decenas|unidades|centenas|cuento|personaje|emociones|respirar|acuerdo|puente|colores|sonidos|ritmo|ecosistema|mapa|Chile|ficha|mesa|Bitácora)\b/gi;
 
+const POLAROID_TILTS = [-2.2, 1.6, -1.3, 2.0, -1.7, 1.4] as const;
+
 function getInitialParams() {
   const params = new URLSearchParams(window.location.search);
-  const sala = params.get("sala") ?? "AULA-2B";
-  const preview = params.get("preview") === "1";
-  const nivelParam = params.get("nivel") as NivelEducativo | null;
-  const asignaturaParam = params.get("asignatura") as AreaCurricularId | null;
-  return { sala, preview, nivelParam, asignaturaParam };
+  return {
+    sala: params.get("sala") ?? "AULA-2B",
+    preview: params.get("preview") === "1",
+    nivelParam: params.get("nivel") as NivelEducativo | null,
+    asignaturaParam: params.get("asignatura") as AreaCurricularId | null,
+  };
 }
 
 function speakEsCl(text: string, enabled: boolean, onSpeaking: (speaking: boolean) => void): void {
@@ -50,7 +53,6 @@ function speakEsCl(text: string, enabled: boolean, onSpeaking: (speaking: boolea
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "es-CL";
     utter.rate = 0.92;
-    utter.pitch = 1.02;
     const voices = window.speechSynthesis.getVoices();
     const chilean =
       voices.find((v) => v.lang.toLowerCase() === "es-cl") ??
@@ -67,52 +69,30 @@ function speakEsCl(text: string, enabled: boolean, onSpeaking: (speaking: boolea
 
 function SubjectIconSvg({ sceneType, color }: { sceneType: string; color: string }) {
   return (
-    <svg
-      className="subject-svg-icon"
-      viewBox="0 0 40 40"
-      width="38"
-      height="38"
-      aria-hidden="true"
-    >
-      <rect x="2" y="2" width="36" height="36" rx="11" fill={`${color}22`} stroke={color} strokeWidth="2.4" />
+    <svg viewBox="0 0 44 44" width="44" height="44" className="subject-svg-icon" aria-hidden="true">
+      <rect x="2" y="2" width="40" height="40" rx="12" fill={`${color}20`} stroke={color} strokeWidth="2.6" />
       {sceneType === "bioma_ecosistema" ? (
-        <path d="M20 8L29 22H23L28 30H12L17 22H11L20 8Z" fill={color} />
+        <path d="M22 9L32 24H25L30 33H14L19 24H12L22 9Z" fill={color} />
       ) : sceneType === "laboratorio_numerico" ? (
         <g fill={color}>
-          <rect x="9" y="22" width="9" height="9" rx="2" />
-          <rect x="22" y="10" width="9" height="21" rx="2" />
+          <rect x="10" y="24" width="10" height="10" rx="2" />
+          <rect x="24" y="11" width="10" height="23" rx="2" />
         </g>
       ) : sceneType === "teatro_cuentos" ? (
-        <path d="M9 12C14 10 18 12 20 14C22 12 26 10 31 12V28C26 26 22 28 20 30C18 28 14 26 9 28V12Z" fill={color} />
+        <path d="M10 13C15 11 20 13 22 15C24 13 29 11 34 13V31C29 29 24 31 22 33C20 31 15 29 10 31V13Z" fill={color} />
       ) : sceneType === "mapa_chile_pueblos" ? (
-        <path d="M10 29L17 13L22 21L26 15L31 29H10Z" fill={color} />
+        <path d="M10 32L18 14L24 23L29 16L34 32H10Z" fill={color} />
       ) : sceneType === "taller_arte_musica" ? (
-        <circle cx="20" cy="20" r="9" fill="none" stroke={color} strokeWidth="4" />
+        <circle cx="22" cy="22" r="10" fill="none" stroke={color} strokeWidth="4.2" />
       ) : (
-        <path d="M20 10L23 17L30 18L25 23L26 30L20 26L14 30L15 23L10 18L17 17L20 10Z" fill={color} />
+        <path d="M22 10L25.5 18L34 19L27.5 25L29 33L22 28.5L15 33L16.5 25L10 19L18.5 18L22 10Z" fill={color} />
       )}
     </svg>
   );
 }
 
-function PictogramIllustratedCard({ icono, etiqueta }: { icono: string; etiqueta: string }) {
-  return (
-    <div className="pictogram-card">
-      <svg className="pic-svg-frame" viewBox="0 0 88 88" width="76" height="76" aria-hidden="true">
-        <rect x="4" y="4" width="80" height="80" rx="20" fill="#FFFDF8" stroke="#D95D39" strokeWidth="3.5" />
-        <circle cx="44" cy="44" r="30" fill="#F6F1E7" />
-        <text x="44" y="55" textAnchor="middle" fontSize="36">
-          {icono}
-        </text>
-      </svg>
-      <span className="pic-label">{etiqueta}</span>
-    </div>
-  );
-}
-
 function renderHighlightedStep(text: string) {
-  const parts = text.split(KEYWORD_HIGHLIGHT_RE);
-  return parts.map((part, idx) =>
+  return text.split(KEYWORD_HIGHLIGHT_RE).map((part, idx) =>
     idx % 2 === 1 ? (
       <mark key={`${part}-${idx}`} className="easy-keyword-pill">
         {part}
@@ -128,15 +108,12 @@ export function App() {
   const [salaId] = useState<string>(initial.sala);
   const [preview] = useState<boolean>(initial.preview);
   const [state, setState] = useState<SessionState>(() => {
-    const base = createInitialSessionState(salaId);
     if (initial.nivelParam && NIVELES_EDUCATIVOS.some((n) => n.id === initial.nivelParam)) {
       const misiones = getMisionesFor(initial.nivelParam, initial.asignaturaParam ?? undefined);
       const chosen = misiones[0] ?? getMisionesFor(initial.nivelParam)[0];
-      if (chosen) {
-        return createInitialSessionState(salaId, chosen.id, initial.nivelParam);
-      }
+      if (chosen) return createInitialSessionState(salaId, chosen.id, initial.nivelParam);
     }
-    return base;
+    return createInitialSessionState(salaId);
   });
 
   const [status, setStatus] = useState<TransportStatus>("connecting");
@@ -144,6 +121,7 @@ export function App() {
   const [audioUnlocked, setAudioUnlocked] = useState<boolean>(() => !initial.preview);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("panoramica");
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [spotlight, setSpotlight] = useState<TableContribution | null>(null);
   const [selectedMesaModal, setSelectedMesaModal] = useState<MesaId | null>(null);
@@ -164,6 +142,10 @@ export function App() {
     [state.nivel]
   );
 
+  // Mesa en turno derivada de turnTick
+  const activeTurnMesa: MesaId | null =
+    state.turnTick > 0 ? MESAS_AULA[(state.turnTick - 1) % MESAS_AULA.length]! : null;
+
   useEffect(() => {
     const client = new TinkuSyncClient({
       salaId,
@@ -177,7 +159,6 @@ export function App() {
     return () => client.close();
   }, [salaId]);
 
-  // Spotlight animado durante 6 segundos al llegar una nueva captura ArUco
   useEffect(() => {
     const newest = state.recentContributions[0];
     if (!newest || newest.timestamp <= lastContribTsRef.current) return;
@@ -190,7 +171,6 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [state.recentContributions, soundMuted, preview]);
 
-  // Campana de Atención Amable & Cambio de Turno & Cambio de Fase
   useEffect(() => {
     if (state.attentionTick > lastAttentionTickRef.current) {
       lastAttentionTickRef.current = state.attentionTick;
@@ -206,8 +186,9 @@ export function App() {
     if (state.turnTick > lastTurnTickRef.current) {
       lastTurnTickRef.current = state.turnTick;
       playTinkuSound("turn_change", soundMuted || preview);
-      setRoomBanner("🔄 ¡Cambio de turno! Comparte la Bitácora con tu mesa");
-      const t = window.setTimeout(() => setRoomBanner(null), 4500);
+      const nextMesa = MESAS_AULA[(state.turnTick - 1) % MESAS_AULA.length]!;
+      setRoomBanner(`🔄 Turno de ${MESA_DESIGN[nextMesa].nombre} (${MESA_DESIGN[nextMesa].shapeLabel})`);
+      const t = window.setTimeout(() => setRoomBanner(null), 4800);
       return () => window.clearTimeout(t);
     }
     return undefined;
@@ -220,7 +201,6 @@ export function App() {
     }
   }, [state.classPhase, soundMuted, preview]);
 
-  // Síntesis de voz automática es-CL (silenciada en ?preview=1)
   useEffect(() => {
     if (preview) return;
     const readText =
@@ -284,81 +264,136 @@ export function App() {
 
   return (
     <div className={`proyector-root udl-${state.udlMode}`} data-udl={state.udlMode}>
-      <TinkuStage3D state={state} cameraPreset={cameraPreset} />
+      <TinkuStage3D state={state} cameraPreset={cameraPreset} activeTurnMesa={activeTurnMesa} />
 
-      {/* Cabecera Superior Infantil: Asignatura SVG + 3 Momentos de Clase + DUA */}
-      <header className="proyector-header">
-        <div className="subject-cluster">
-          <SubjectIconSvg sceneType={state.sceneType} color={area.colorHex} />
-          <div>
-            <div className="subject-meta">
-              <span className="level-badge">{nivelMeta.nombre}</span>
-              <span className="area-label">{area.nombre}</span>
-              <code className="sala-chip">{salaId}</code>
+      {/* Cajón Discreto Colapsable en Esquina Superior Derecha (Sala, Red, DUA y Cámara) */}
+      <aside className="corner-drawer-wrap" aria-label="Controles discretos de sala y cámara">
+        <button
+          type="button"
+          className="drawer-trigger"
+          onClick={() => setDrawerOpen((o) => !o)}
+          aria-expanded={drawerOpen}
+        >
+          <span className={`status-dot status-${status}`} />
+          <code className="drawer-sala">{salaId}</code>
+          <span>{drawerOpen ? "✕" : "⚙️"}</span>
+        </button>
+
+        {drawerOpen && (
+          <div className="drawer-panel">
+            <div className="drawer-section">
+              <span className="drawer-lbl">Cámara del Escenario 3D</span>
+              <div className="drawer-btn-grid">
+                <button
+                  type="button"
+                  className={cameraPreset === "panoramica" ? "d-btn active" : "d-btn"}
+                  onClick={() => setCameraPreset("panoramica")}
+                >
+                  🔭 Panorámica
+                </button>
+                <button
+                  type="button"
+                  className={cameraPreset === "pedestales" ? "d-btn active" : "d-btn"}
+                  onClick={() => setCameraPreset("pedestales")}
+                >
+                  🔍 Pedestales
+                </button>
+                <button
+                  type="button"
+                  className={cameraPreset === "calma" ? "d-btn active" : "d-btn"}
+                  onClick={() => setCameraPreset("calma")}
+                >
+                  🌿 Calma
+                </button>
+              </div>
             </div>
-            <h1 className="mission-title">{mission.titulo}</h1>
+
+            <div className="drawer-section">
+              <span className="drawer-lbl">Accesibilidad DUA</span>
+              <div className="drawer-btn-grid two">
+                {(Object.keys(UDL_MODES_META) as UdlMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={state.udlMode === mode ? "d-btn active" : "d-btn"}
+                    onClick={() => switchUdlDirect(mode)}
+                  >
+                    {UDL_MODES_META[mode].icono} {UDL_MODES_META[mode].nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="drawer-section">
+              <span className="drawer-lbl">Audio de Aula</span>
+              <div className="drawer-btn-grid two">
+                <button
+                  type="button"
+                  className={isSpeaking ? "d-btn active" : "d-btn"}
+                  onClick={triggerReadAloud}
+                >
+                  🗣️ Leer Consigna
+                </button>
+                <button
+                  type="button"
+                  className="d-btn"
+                  onClick={() => setSoundMuted((m) => !m)}
+                >
+                  {soundMuted ? "🔇 Silenciado" : "🔔 Sonido Activo"}
+                </button>
+              </div>
+            </div>
           </div>
+        )}
+      </aside>
+
+      {/* Cartelera Infantil Flotante (Estética Madera / Cartulina + Ruta de 3 Estaciones) */}
+      <header className="poster-hud" aria-live="polite">
+        <div className="poster-top">
+          <div className="poster-subject">
+            <SubjectIconSvg sceneType={state.sceneType} color={area.colorHex} />
+            <div>
+              <div className="poster-badges">
+                <span className="level-pill">{nivelMeta.nombre}</span>
+                <span className="area-pill">{area.nombre}</span>
+                {activeTurnMesa && (
+                  <span
+                    className="turn-pill"
+                    style={{ backgroundColor: MESA_DESIGN[activeTurnMesa].colorHex }}
+                  >
+                    Turno: {MESA_DESIGN[activeTurnMesa].nombre}
+                  </span>
+                )}
+              </div>
+              <h1 className="poster-title">{mission.titulo}</h1>
+            </div>
+          </div>
+
+          {/* Ruta Visual de 3 Estaciones */}
+          <nav className="station-route" aria-label="Ruta de momentos de la clase">
+            {CLASS_PHASES_ORDER.map((phase, idx) => {
+              const meta = CLASS_PHASES_META[phase];
+              const active = state.classPhase === phase;
+              const passed = CLASS_PHASES_ORDER.indexOf(state.classPhase) > idx;
+              return (
+                <div key={phase} className="station-node-wrap">
+                  <button
+                    type="button"
+                    className={`station-node ${active ? "active" : passed ? "passed" : ""}`}
+                    onClick={() => setPhaseDirect(phase)}
+                  >
+                    <span className="station-dot">{meta.paso}</span>
+                    <span>{meta.corta}</span>
+                  </button>
+                  {idx < CLASS_PHASES_ORDER.length - 1 && <span className="station-line" aria-hidden="true" />}
+                </div>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Barra Interactiva de 3 Momentos de la Clase */}
-        <nav className="phases-stepper" aria-label="Momentos de la clase">
-          {CLASS_PHASES_ORDER.map((phase) => {
-            const meta = CLASS_PHASES_META[phase];
-            const active = state.classPhase === phase;
-            return (
-              <button
-                key={phase}
-                type="button"
-                className={active ? "phase-pill active" : "phase-pill"}
-                onClick={() => setPhaseDirect(phase)}
-              >
-                {meta.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="hud-tools">
-          <div className="udl-bar" role="group" aria-label="Modos DUA en vivo">
-            {(Object.keys(UDL_MODES_META) as UdlMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => switchUdlDirect(mode)}
-                className={state.udlMode === mode ? "udl-btn active" : "udl-btn"}
-                title={UDL_MODES_META[mode].descripcion}
-              >
-                {UDL_MODES_META[mode].icono} {UDL_MODES_META[mode].nombre}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className={`tts-btn ${isSpeaking ? "speaking" : ""}`}
-            onClick={triggerReadAloud}
-            title="Leer consigna en voz alta (es-CL)"
-          >
-            {isSpeaking ? "🔊 Leyendo..." : "🗣️ Escuchar"}
-          </button>
-
-          <button
-            type="button"
-            className="mute-btn"
-            onClick={() => setSoundMuted((m) => !m)}
-            title={soundMuted ? "Activar sonidos pedagógicos" : "Silenciar sonidos"}
-            aria-label="Silenciar sonidos de aula"
-          >
-            {soundMuted ? "🔇" : "🔔"}
-          </button>
-
-          <span className={`net-dot net-${status}`} title={status === "online-ws" ? "Edge Online" : "Modo Local-First"} />
-        </div>
-      </header>
-
-      {/* Consigna Principal Legible a 5 Metros (24px–42px en Andika/Nunito) */}
-      <section className="prompt-board" aria-live="polite">
-        <div className="prompt-content">
+        {/* Consigna en Andika grande (28px–42px) */}
+        <div className="poster-prompt">
           {state.udlMode === "lectura_facil" ? (
             <ol className="easy-read-steps">
               {mission.consignaLecturaFacil.map((step) => (
@@ -366,153 +401,120 @@ export function App() {
               ))}
             </ol>
           ) : (
-            <p className="prompt-reading">{mission.consignaEstandar}</p>
+            <p className="andika-hero">{mission.consignaEstandar}</p>
           )}
 
           {state.udlMode === "pictogramas" && (
-            <div className="pictogram-grid" aria-label="Tarjetas de pictogramas ilustrados">
+            <div className="pictogram-strip">
               {mission.pictogramas.map((pic) => (
-                <PictogramIllustratedCard key={pic.etiqueta} icono={pic.icono} etiqueta={pic.etiqueta} />
+                <div key={pic.etiqueta} className="pic-card">
+                  <span className="pic-ico">{pic.icono}</span>
+                  <span className="pic-txt">{pic.etiqueta}</span>
+                </div>
               ))}
             </div>
           )}
 
-          {state.showHint && (
-            <div className="hint-strip">
-              <strong>💡 Apoyo DUA:</strong> {mission.pistaUdl}
-            </div>
-          )}
-
-          {state.paused && (
-            <div className="pause-strip">⏸️ PAUSA REFLEXIVA · Conversen un momento en su mesa</div>
-          )}
-
-          {roomBanner && <div className="room-signal-banner">{roomBanner}</div>}
+          {state.showHint && <div className="hint-strip">💡 {mission.pistaUdl}</div>}
+          {state.paused && <div className="pause-strip">⏸️ PAUSA REFLEXIVA · Conversen en su mesa</div>}
+          {roomBanner && <div className="signal-strip">{roomBanner}</div>}
         </div>
-      </section>
+      </header>
 
-      {/* Controles Discretos de Cámara 3D */}
-      <aside className="camera-dock" aria-label="Controles de cámara 3D">
-        <button
-          type="button"
-          className={cameraPreset === "panoramica" ? "cam-btn active" : "cam-btn"}
-          onClick={() => setCameraPreset("panoramica")}
-        >
-          🔭 Vista Panorámica
-        </button>
-        <button
-          type="button"
-          className={cameraPreset === "pedestales" ? "cam-btn active" : "cam-btn"}
-          onClick={() => setCameraPreset("pedestales")}
-        >
-          🔍 Acercar Pedestales
-        </button>
-        <button
-          type="button"
-          className={cameraPreset === "calma" ? "cam-btn active" : "cam-btn"}
-          onClick={() => setCameraPreset("calma")}
-        >
-          🌿 Modo Calma
-        </button>
-      </aside>
-
-      {/* Tarjeta Spotlight Animada (6 segundos) al recibir una captura ArUco */}
+      {/* Spotlight Animado 6 segundos al recibir captura ArUco */}
       {spotlight && (
         <aside
-          className="spotlight-toast"
+          className="spotlight-card"
           style={{ borderColor: MESA_DESIGN[spotlight.mesaId].colorHex }}
           role="status"
           aria-live="assertive"
         >
           <div
-            className="spotlight-badge"
+            className="spotlight-top"
             style={{ backgroundColor: MESA_DESIGN[spotlight.mesaId].colorHex }}
           >
             <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(spotlight.mesaId, 28, "#FFFFFF") }} />
-            <span>{MESA_DESIGN[spotlight.mesaId].nombre}</span>
+            <strong>{MESA_DESIGN[spotlight.mesaId].nombre}</strong>
           </div>
-          <div className="spotlight-body">
-            <span className="spotlight-icon">{spotlight.icono}</span>
+          <div className="spotlight-inner">
+            <span className="spotlight-ico">{spotlight.icono}</span>
             <div>
               <strong>{spotlight.etiqueta}</strong>
-              <small>¡Nuevo aporte físico sumado al escenario 3D! (ArUco #{spotlight.markerId})</small>
+              <small>¡Nuevo aporte físico en la pizarra 3D! (ArUco #{spotlight.markerId})</small>
             </div>
           </div>
-          <div className="spotlight-timer-bar" />
+          <div className="spotlight-drain" />
         </aside>
       )}
 
-      {/* Galería Viva Inferior: Mesa 1 a Mesa 6 (Okabe-Ito + Forma Geométrica SVG, clicables) */}
-      <footer className="gallery-dock" aria-label="Galería Viva de Mesa 1 a Mesa 6">
-        {MESAS_AULA.map((mesaId) => {
+      {/* Borde Inferior: Tarjetas Polaroid Inclinadas de Mesa 1 a Mesa 6 */}
+      <footer className="polaroid-strip" aria-label="Galería Polaroid de Mesa 1 a Mesa 6">
+        {MESAS_AULA.map((mesaId, idx) => {
           const table = state.tables[mesaId];
           const design = MESA_DESIGN[mesaId];
           const hasActivity = table.contributionsCount > 0;
+          const isTurn = activeTurnMesa === mesaId;
+          const tilt = POLAROID_TILTS[idx] ?? 0;
+
           return (
             <button
               key={mesaId}
               type="button"
               onClick={() => setSelectedMesaModal(mesaId)}
-              className={`mesa-gallery-card ${hasActivity ? "active" : ""}`}
+              className={`polaroid-card ${hasActivity ? "has-photo" : ""} ${isTurn ? "is-turn" : ""}`}
               style={{
-                borderColor: hasActivity ? design.colorHex : undefined,
-                backgroundColor: hasActivity ? design.softBgHex : undefined,
+                transform: `rotate(${tilt}deg)`,
+                borderColor: isTurn ? design.colorHex : undefined,
               }}
             >
-              <div className="mesa-card-top">
-                <span className="mesa-identity">
-                  <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 22) }} />
-                  <strong>{design.nombre}</strong>
-                </span>
-                <span className="mesa-badge-count">{table.contributionsCount}</span>
-              </div>
-              <div className="mesa-card-body">
-                {table.lastLabel ? (
-                  <>
-                    <span className="mesa-last-ico">{table.lastIcon}</span>
-                    <span className="mesa-last-lbl">{table.lastLabel}</span>
-                  </>
+              <div
+                className="polaroid-photo"
+                style={{ backgroundColor: hasActivity ? design.softBgHex : "#F6F1E7" }}
+              >
+                <span className="polaroid-emblem" dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 24) }} />
+                {table.lastIcon ? (
+                  <span className="polaroid-big-ico">{table.lastIcon}</span>
                 ) : (
-                  <span className="mesa-empty">Esperando ficha...</span>
+                  <span className="polaroid-wait">📷</span>
                 )}
+                <span className="polaroid-count">{table.contributionsCount}</span>
+              </div>
+              <div className="polaroid-caption">
+                <strong>{design.nombre}</strong>
+                <span>{table.lastLabel ?? "Esperando ficha..."}</span>
               </div>
             </button>
           );
         })}
       </footer>
 
-      {/* Modal Grande para Comentar el Trabajo de una Mesa con Todo el Curso */}
+      {/* Modal Grande de Reconocimiento Colectivo */}
       {selectedMesaModal && modalTable && (
         <div
-          className="mesa-modal-backdrop"
+          className="recognition-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`Aportes de ${MESA_DESIGN[selectedMesaModal].nombre}`}
+          aria-label={`Reconocimiento colectivo para ${MESA_DESIGN[selectedMesaModal].nombre}`}
           onClick={() => setSelectedMesaModal(null)}
         >
           <div
-            className="mesa-modal-card"
+            className="recognition-modal"
             style={{ borderTopColor: MESA_DESIGN[selectedMesaModal].colorHex }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-head">
-              <div className="modal-title-group">
-                <span
-                  dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(selectedMesaModal, 36) }}
-                />
+            <div className="rec-head">
+              <div className="rec-title-wrap">
+                <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(selectedMesaModal, 44) }} />
                 <div>
+                  <span className="rec-kicker">RECONOCIMIENTO COLECTIVO DE AULA</span>
                   <h2>
-                    {MESA_DESIGN[selectedMesaModal].nombre} ·{" "}
-                    {MESA_DESIGN[selectedMesaModal].shapeLabel}
+                    {MESA_DESIGN[selectedMesaModal].nombre} · {MESA_DESIGN[selectedMesaModal].shapeLabel}
                   </h2>
-                  <p>
-                    {modalTable.contributionsCount} capturas físicas registradas en esta clase
-                  </p>
                 </div>
               </div>
               <button
                 type="button"
-                className="modal-close-btn"
+                className="rec-close-btn"
                 onClick={() => setSelectedMesaModal(null)}
               >
                 ✕ Cerrar
@@ -520,14 +522,14 @@ export function App() {
             </div>
 
             {modalContribs.length === 0 ? (
-              <div className="modal-empty">
-                Esta mesa todavía no envía fichas físicas en la misión actual.
+              <div className="rec-empty">
+                ¡Invitemos a {MESA_DESIGN[selectedMesaModal].nombre} a escanear su primera ficha física!
               </div>
             ) : (
-              <div className="modal-contribs-grid">
+              <div className="rec-grid">
                 {modalContribs.slice(0, 6).map((c) => (
-                  <div key={`${c.timestamp}-${c.markerId}`} className="modal-contrib-item">
-                    <span className="modal-contrib-ico">{c.icono}</span>
+                  <div key={`${c.timestamp}-${c.markerId}`} className="rec-polaroid">
+                    <span className="rec-ico">{c.icono}</span>
                     <div>
                       <strong>{c.etiqueta}</strong>
                       <small>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AREAS_CURRICULARES,
+  CLASS_PHASES_META,
   createInitialSessionState,
   getAreaById,
   loadLocalEvents,
@@ -25,12 +25,20 @@ const WORKER_URL =
   "http://localhost:8787";
 const WORKER_WS_URL = import.meta.env.VITE_WS_URL as string | undefined;
 
+type EventTypeFilter = "ALL" | EnactmentEvent["eventType"];
+
+const EVENT_TYPE_LABELS: Record<EnactmentEvent["eventType"], string> = {
+  MARKER_DETECTED: "Captura ArUco",
+  UDL_MODE_CHANGED: "Cambio DUA",
+  MISSION_SELECTED: "Cambio Misión",
+  VOICE_COMMAND: "Voz Docente",
+  SCENE_ACTION: "Momento / Señal",
+};
+
 function formatDuration(ms: number): string {
   const sec = Math.round(ms / 1000);
   if (sec < 60) return `${sec} s`;
-  const min = Math.floor(sec / 60);
-  const rem = sec % 60;
-  return `${min}m ${rem}s`;
+  return `${Math.floor(sec / 60)}m ${sec % 60}s`;
 }
 
 function computeEquityIndex(counts: number[]): number {
@@ -43,41 +51,7 @@ function computeEquityIndex(counts: number[]): number {
       entropy -= p * Math.log2(p);
     }
   }
-  const maxEntropy = Math.log2(counts.length);
-  return Math.round((entropy / maxEntropy) * 100);
-}
-
-function getEquityPedagogicalReading(index: number, totalTableEvents: number): {
-  tone: "idle" | "high" | "medium" | "low";
-  headline: string;
-  advice: string;
-} {
-  if (totalTableEvents === 0) {
-    return {
-      tone: "idle",
-      headline: "Esperando capturas físicas",
-      advice: "Cuando las mesas escaneen fichas ArUco 4×4 en TinkuTab, el índice calculará el equilibrio grupal en vivo.",
-    };
-  }
-  if (index >= 80) {
-    return {
-      tone: "high",
-      headline: "Participación equilibrada en el aula",
-      advice: "Las 6 mesas están aportando de manera balanceada. Buen momento para pasar a 3. Cierre y síntesis colectiva.",
-    };
-  }
-  if (index >= 50) {
-    return {
-      tone: "medium",
-      headline: "Equilibrio moderado entre mesas",
-      advice: "Algunas mesas lideran los aportes. Sugerencia: activar 'Cambio de Turno' e invitar a las mesas con menor actividad.",
-    };
-  }
-  return {
-    tone: "low",
-    headline: "Participación concentrada en pocas mesas",
-    advice: "Se sugiere acompañamiento docente focalizado en las mesas sin aportes y activar apoyo DUA (Pictogramas o Pista).",
-  };
+  return Math.round((entropy / Math.log2(counts.length)) * 100);
 }
 
 function escapeCsv(val: unknown): string {
@@ -132,50 +106,55 @@ function downloadClientCsv(events: EnactmentEvent[], salaId: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `observatorio-tinku-${salaId}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `acta-observatorio-tinku-${salaId}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-function EquitySemiGauge({ value }: { value: number }) {
+/**
+ * Medidor semicircular SVG de Equidad (0–100%) con 3 zonas coloreadas de interpretación + aguja animada.
+ */
+function ZonedEquityGauge({ value }: { value: number }) {
   const clamped = Math.max(0, Math.min(100, value));
-  const radius = 84;
-  const circumference = Math.PI * radius;
-  const dashOffset = circumference - (clamped / 100) * circumference;
-  const strokeColor =
-    clamped >= 80 ? "#2A7B5C" : clamped >= 50 ? "#C97A16" : clamped > 0 ? "#D95D39" : "#94A3B8";
+  // Ángulo de la aguja: -90° (0%) a +90° (100%)
+  const needleDeg = -90 + (clamped / 100) * 180;
 
   return (
     <svg
-      className="equity-gauge-svg"
-      viewBox="0 0 220 132"
-      width="240"
-      height="144"
+      className="zoned-gauge-svg"
+      viewBox="0 0 260 156"
+      width="260"
+      height="156"
       role="img"
       aria-label={`Índice de equidad entre mesas: ${clamped}%`}
     >
-      <path
-        d="M 26 112 A 84 84 0 0 1 194 112"
-        fill="none"
-        stroke="#E5DEC9"
-        strokeWidth="18"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 26 112 A 84 84 0 0 1 194 112"
-        fill="none"
-        stroke={strokeColor}
-        strokeWidth="18"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={dashOffset}
-        className="gauge-arc-animated"
-      />
-      <text x="110" y="96" textAnchor="middle" className="gauge-value-text">
-        {clamped}%
+      {/* Zona 0–49% (Concentrada - Terracota) */}
+      <path d="M 30 124 A 100 100 0 0 1 130 24" fill="none" stroke="#F5C4B6" strokeWidth="18" strokeLinecap="round" />
+      {/* Zona 50–79% (Moderada - Sol) */}
+      <path d="M 130 24 A 100 100 0 0 1 211 65" fill="none" stroke="#F6DBA7" strokeWidth="18" />
+      {/* Zona 80–100% (Equilibrada - Bosque) */}
+      <path d="M 211 65 A 100 100 0 0 1 230 124" fill="none" stroke="#B7E1CE" strokeWidth="18" strokeLinecap="round" />
+
+      {/* Etiquetas de zona */}
+      <text x="32" y="144" fontSize="10" fontFamily="Nunito, sans-serif" fontWeight="800" fill="#D95D39">
+        0% Concentrada
       </text>
-      <text x="110" y="118" textAnchor="middle" className="gauge-sub-text">
-        EQUIDAD (0–100%)
+      <text x="130" y="14" textAnchor="middle" fontSize="10" fontFamily="Nunito, sans-serif" fontWeight="800" fill="#C97A16">
+        50% Moderada
+      </text>
+      <text x="228" y="144" textAnchor="end" fontSize="10" fontFamily="Nunito, sans-serif" fontWeight="800" fill="#2A7B5C">
+        100% Equilibrada
+      </text>
+
+      {/* Aguja animada */}
+      <g transform={`translate(130 124) rotate(${needleDeg})`} className="gauge-needle-group">
+        <line x1="0" y1="0" x2="0" y2="-82" stroke="#1E293B" strokeWidth="4.5" strokeLinecap="round" />
+        <circle cx="0" cy="0" r="8" fill="#1E293B" />
+        <circle cx="0" cy="0" r="3.5" fill="#FFFDF8" />
+      </g>
+
+      <text x="130" y="102" textAnchor="middle" className="gauge-big-num">
+        {clamped}%
       </text>
     </svg>
   );
@@ -193,10 +172,10 @@ export function App() {
   const [events, setEvents] = useState<EnactmentEvent[]>(() => loadLocalEvents(salaId));
   const [filterNivel, setFilterNivel] = useState<NivelEducativo | "ALL">("ALL");
   const [filterMesa, setFilterMesa] = useState<MesaId | "ALL">("ALL");
+  const [filterEventType, setFilterEventType] = useState<EventTypeFilter>("ALL");
   const [inspectedMesa, setInspectedMesa] = useState<MesaId>("mesa_1");
   const [udlView, setUdlView] = useState<UdlMode>("estandar");
   const [soundMuted, setSoundMuted] = useState(false);
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const mergeEvents = useCallback((incoming: EnactmentEvent[]) => {
     setEvents((prev) => {
@@ -217,10 +196,9 @@ export function App() {
       const data = (await res.json()) as { events?: EnactmentEvent[] };
       if (Array.isArray(data.events) && data.events.length > 0) {
         mergeEvents(data.events);
-        setSyncNotice(`Sincronizado con Cloudflare D1 (${data.events.length} eventos anónimos).`);
       }
     } catch {
-      setSyncNotice("Operando con datos Local-First de esta sesión.");
+      // fallback local-first
     }
   }, [salaId, mergeEvents]);
 
@@ -244,18 +222,20 @@ export function App() {
       events.filter((e) => {
         if (filterNivel !== "ALL" && e.nivel !== filterNivel) return false;
         if (filterMesa !== "ALL" && e.mesaId !== filterMesa) return false;
+        if (filterEventType !== "ALL" && e.eventType !== filterEventType) return false;
         return true;
       }),
-    [events, filterNivel, filterMesa]
+    [events, filterNivel, filterMesa, filterEventType]
   );
 
-  // Desglose detallado por Mesa 1 a Mesa 6 (aportes + apoyos DUA utilizados)
-  const tableBreakdown = useMemo(() => {
-    const base = Object.fromEntries(
-      MESAS_AULA.map((m) => [
+  // Estadísticas por Mesa 1–6: aportes físicos + turnos asignados + apoyos DUA
+  const tableStats = useMemo(() => {
+    const map = Object.fromEntries(
+      MESAS_AULA.map((m, idx) => [
         m,
         {
-          count: 0,
+          captures: 0,
+          turns: Math.floor((sessionState.turnTick + (5 - idx)) / 6),
           udlCounts: { estandar: 0, pictogramas: 0, alto_contraste: 0, lectura_facil: 0 } as Record<
             UdlMode,
             number
@@ -265,90 +245,113 @@ export function App() {
       ])
     ) as Record<
       MesaId,
-      { count: number; udlCounts: Record<UdlMode, number>; recentLabels: string[] }
+      {
+        captures: number;
+        turns: number;
+        udlCounts: Record<UdlMode, number>;
+        recentLabels: string[];
+      }
     >;
 
-    for (const e of filteredEvents) {
+    for (const e of events) {
       if (e.mesaId) {
-        const entry = base[e.mesaId];
-        entry.count += 1;
-        entry.udlCounts[e.udlMode] += 1;
-        if (entry.recentLabels.length < 4) entry.recentLabels.push(e.label);
+        map[e.mesaId].captures += 1;
+        map[e.mesaId].udlCounts[e.udlMode] += 1;
+        if (map[e.mesaId].recentLabels.length < 3) map[e.mesaId].recentLabels.push(e.label);
       }
     }
-    return base;
-  }, [filteredEvents]);
+    return map;
+  }, [events, sessionState.turnTick]);
 
-  const tableCountsArray = MESAS_AULA.map((m) => tableBreakdown[m].count);
-  const totalTableEvents = tableCountsArray.reduce((a, b) => a + b, 0);
-  const maxTableCount = Math.max(1, ...tableCountsArray);
-  const equityIndex = computeEquityIndex(tableCountsArray);
-  const equityReading = getEquityPedagogicalReading(equityIndex, totalTableEvents);
+  const captureCounts = MESAS_AULA.map((m) => tableStats[m].captures);
+  const activeMesasCount = captureCounts.filter((c) => c > 0).length;
+  const totalCaptures = captureCounts.reduce((a, b) => a + b, 0);
+  const maxCaptures = Math.max(1, ...captureCounts);
+  const equityIndex = computeEquityIndex(captureCounts);
 
-  const udlTotalsMs = useMemo(() => {
+  // Distribución de modos DUA (para barra apilada)
+  const udlDistribution = useMemo(() => {
     const totals: Record<UdlMode, number> = {
       estandar: sessionState.udlDurationsMs.estandar,
       pictogramas: sessionState.udlDurationsMs.pictogramas,
       alto_contraste: sessionState.udlDurationsMs.alto_contraste,
       lectura_facil: sessionState.udlDurationsMs.lectura_facil,
     };
-    totals[sessionState.udlMode] += Math.max(0, Date.now() - sessionState.udlModeStartedAt);
-    for (const e of filteredEvents) {
-      if (e.eventType === "UDL_MODE_CHANGED" && e.durationMs > 0) {
-        totals[e.udlMode] = Math.max(totals[e.udlMode], e.durationMs);
-      }
-    }
-    return totals;
-  }, [sessionState, filteredEvents]);
-
-  const totalUdlMs = Math.max(
-    1,
-    udlTotalsMs.estandar +
-      udlTotalsMs.pictogramas +
-      udlTotalsMs.alto_contraste +
-      udlTotalsMs.lectura_facil
-  );
-
-  const avgLatencyMs = useMemo(() => {
-    if (filteredEvents.length === 0) return 0;
-    return Math.round(
-      filteredEvents.reduce((acc, e) => acc + e.latencyMs, 0) / filteredEvents.length
+    totals[sessionState.udlMode] += Math.max(1000, Date.now() - sessionState.udlModeStartedAt);
+    const totalMs = Math.max(
+      1,
+      totals.estandar + totals.pictogramas + totals.alto_contraste + totals.lectura_facil
     );
-  }, [filteredEvents]);
+    const modes: UdlMode[] = ["estandar", "pictogramas", "alto_contraste", "lectura_facil"];
+    const entries = modes.map((mode) => ({
+      mode,
+      ms: totals[mode],
+      pct: Math.round((totals[mode] / totalMs) * 100),
+    }));
+    const topMode = [...entries].sort((a, b) => b.ms - a.ms)[0]!;
+    return { entries, totalMs, topMode };
+  }, [sessionState]);
 
-  const uniqueAreasCount = useMemo(
-    () => new Set(filteredEvents.map((e) => e.areaId)).size,
-    [filteredEvents]
+  // Flujo de momentos de clase registrados
+  const phaseEventsCount = useMemo(
+    () => events.filter((e) => e.eventType === "SCENE_ACTION" && e.label.startsWith("Fase:")).length,
+    [events]
   );
 
-  const inspectedDetail = tableBreakdown[inspectedMesa];
-  const inspectedMeta = MESA_DESIGN[inspectedMesa];
+  // Síntesis Pedagógica Automática en español claro
+  const automaticSynthesis = useMemo(() => {
+    const areaName = getAreaById(sessionState.areaId).nombre;
+    const phaseName = CLASS_PHASES_META[sessionState.classPhase].label;
+    const topUdlName = UDL_MODES_META[udlDistribution.topMode.mode].nombre;
 
-  const handleExportCsv = () => {
-    playTinkuSound("aruco_scan", soundMuted);
-    if (status === "online-ws" && filteredEvents.length === 0) {
-      window.open(
-        `${WORKER_URL}/api/analytics/export.csv?salaId=${encodeURIComponent(salaId)}`,
-        "_blank"
-      );
-      return;
+    if (totalCaptures === 0) {
+      return `La sesión de la sala ${salaId} (${sessionState.nivel} · ${areaName}) se encuentra en la etapa "${phaseName}" con predominio del modo DUA ${topUdlName}. Aún no se registran capturas físicas ArUco 4×4; en cuanto las mesas escaneen sus bitácoras, este cuaderno redactará automáticamente el análisis de equidad y participación.`;
     }
-    downloadClientCsv(filteredEvents, salaId);
+
+    const balancePhrase =
+      equityIndex >= 80
+        ? `una participación altamente equilibrada (${equityIndex}%) con ${activeMesasCount} de 6 mesas activas`
+        : equityIndex >= 50
+          ? `un equilibrio moderado (${equityIndex}%) con ${activeMesasCount} de 6 mesas activas, sugiriendo rotar protagonismo hacia las mesas con menos aportes`
+          : `una participación concentrada (${equityIndex}%) en ${activeMesasCount} de 6 mesas, recomendándose activar "Cambio de Turno" y acompañamiento focalizado`;
+
+    return `En la sala ${salaId} (${sessionState.nivel} · ${areaName}), se registraron ${totalCaptures} aportes físicos ArUco y ${sessionState.turnTick} cambios de turno, logrando ${balancePhrase}. El apoyo de accesibilidad DUA predominante fue "${topUdlName}" (${udlDistribution.topMode.pct}% del tiempo), avanzando actualmente en el momento "${phaseName}" (${phaseEventsCount} transiciones de fase registradas).`;
+  }, [
+    salaId,
+    sessionState.nivel,
+    sessionState.areaId,
+    sessionState.classPhase,
+    sessionState.turnTick,
+    totalCaptures,
+    activeMesasCount,
+    equityIndex,
+    udlDistribution.topMode,
+    phaseEventsCount,
+  ]);
+
+  const inspectedStat = tableStats[inspectedMesa];
+  const inspectedDesign = MESA_DESIGN[inspectedMesa];
+
+  const handlePrintActa = () => {
+    playTinkuSound("phase_change", soundMuted);
+    window.print();
   };
 
   return (
-    <div className="obs-root" data-udl={udlView}>
+    <div className="obs-notebook" data-udl={udlView}>
+      {/* Cabecera del Cuaderno de Evidencia Pedagógica */}
       <header className="obs-header">
         <div>
-          <div className="obs-eyebrow">TINKUAULA · ANALÍTICA PEDAGÓGICA UTP (CERO PII)</div>
+          <div className="obs-eyebrow">CUADERNO DE EVIDENCIA PEDAGÓGICA UTP · CERO PII</div>
           <h1>Observatorio Tinku</h1>
-          <p className="obs-subtitle">
-            Equidad de participación entre mesas, apoyos DUA utilizados y momentos de clase sin datos
-            personales ni biometría.
+          <p className="obs-meta-line">
+            Sala <code className="metric-font">{salaId}</code> · Nivel{" "}
+            <strong>{sessionState.nivel}</strong> · Fecha{" "}
+            <span className="metric-font">{new Date().toLocaleDateString("es-CL")}</span>
           </p>
         </div>
 
-        <div className="obs-actions">
+        <div className="obs-actions no-print">
           <div className="udl-mini-bar">
             <button
               type="button"
@@ -371,156 +374,126 @@ export function App() {
             >
               Alto Contraste
             </button>
-            <button
-              type="button"
-              className="mini-btn"
-              onClick={() => setSoundMuted((m) => !m)}
-              title="Silenciar sonido"
-            >
+            <button type="button" className="mini-btn" onClick={() => setSoundMuted((m) => !m)}>
               {soundMuted ? "🔇" : "🔔"}
             </button>
           </div>
-          <span className={`net-badge net-${status}`}>
+          <span className={`net-pill net-${status}`}>
             {status === "online-ws" ? "🟢 Edge D1" : "🟡 Local-First"}
           </span>
-          <button type="button" className="btn-outline" onClick={() => void fetchD1Summary()}>
-            🔄 Refrescar
-          </button>
-          <button type="button" className="btn-primary" onClick={handleExportCsv}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              playTinkuSound("aruco_scan", soundMuted);
+              downloadClientCsv(filteredEvents, salaId);
+            }}
+          >
             📥 Descargar CSV Anonimizado
+          </button>
+          <button type="button" className="btn-primary" onClick={handlePrintActa}>
+            🖨️ Imprimir Acta UTP
           </button>
         </div>
       </header>
 
-      {/* Filtros */}
-      <section className="filters-bar">
-        <label>
-          <span>Código de Sala</span>
-          <input
-            className="metric-font"
-            value={salaId}
-            onChange={(e) => setSalaId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, "") || "AULA-2B")}
-          />
-        </label>
-
-        <label>
-          <span>Nivel MINEDUC</span>
-          <select
-            value={filterNivel}
-            onChange={(e) => setFilterNivel(e.target.value as NivelEducativo | "ALL")}
-          >
-            <option value="ALL">Todos (NT1 – 4.° Básico)</option>
-            {NIVELES_EDUCATIVOS.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          <span>Mesa Anónima</span>
-          <select value={filterMesa} onChange={(e) => setFilterMesa(e.target.value as MesaId | "ALL")}>
-            <option value="ALL">Todas las mesas (1 a 6)</option>
-            {MESAS_AULA.map((m) => (
-              <option key={m} value={m}>
-                {MESA_DESIGN[m].nombre} · {MESA_DESIGN[m].shapeLabel}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="kpi-inline-strip">
-          <div className="kpi-chip">
-            <strong className="metric-font">{filteredEvents.length}</strong>
-            <span>Eventos</span>
-          </div>
-          <div className="kpi-chip">
-            <strong className="metric-font">{avgLatencyMs} ms</strong>
-            <span>Latencia</span>
-          </div>
-          <div className="kpi-chip">
-            <strong className="metric-font">
-              {uniqueAreasCount}/{AREAS_CURRICULARES.length}
+      {/* Tarjeta Superior: Síntesis Pedagógica Automática */}
+      <section className="synthesis-card" aria-label="Síntesis Pedagógica Automática">
+        <div className="synthesis-badge">📝 Síntesis Pedagógica Automática</div>
+        <p className="synthesis-text">{automaticSynthesis}</p>
+        <div className="synthesis-pills">
+          <span>
+            Fase actual: <strong>{CLASS_PHASES_META[sessionState.classPhase].label}</strong>
+          </span>
+          <span>
+            Mesas activas: <strong className="metric-font">{activeMesasCount} / 6</strong>
+          </span>
+          <span>
+            Apoyo DUA líder:{" "}
+            <strong>
+              {UDL_MODES_META[udlDistribution.topMode.mode].icono}{" "}
+              {UDL_MODES_META[udlDistribution.topMode.mode].nombre}
             </strong>
-            <span>Áreas</span>
-          </div>
+          </span>
+          <span>
+            Privacidad: <strong>100% Anónimo (mesa_1–mesa_6)</strong>
+          </span>
         </div>
-
-        {syncNotice && <span className="sync-note">{syncNotice}</span>}
       </section>
 
-      {/* Bloque Principal: Medidor Semicircular de Equidad + Barras Interactivas Mesa 1–6 */}
-      <section className="analytics-main-grid">
-        <article className="panel-card equity-card">
-          <h2>Índice de Equidad de Participación entre Mesas</h2>
-          <div className="gauge-wrap">
-            <EquitySemiGauge value={equityIndex} />
-            <div className={`equity-reading tone-${equityReading.tone}`}>
-              <strong>{equityReading.headline}</strong>
-              <p>{equityReading.advice}</p>
-            </div>
+      {/* Tablero Principal: Medidor de Equidad con Zonas + Gráfico Comparativo Mesa 1–6 */}
+      <section className="evidence-grid">
+        <article className="notebook-card">
+          <h2>Índice de Equidad de Participación</h2>
+          <div className="gauge-center">
+            <ZonedEquityGauge value={equityIndex} />
           </div>
 
-          <div className="udl-summary-box">
-            <h3>Distribución de Apoyos DUA en Proyector</h3>
-            <div className="udl-mini-bars">
-              {(Object.keys(UDL_MODES_META) as UdlMode[]).map((mode) => {
-                const ms = udlTotalsMs[mode];
-                const pct = Math.round((ms / totalUdlMs) * 100);
-                return (
-                  <div key={mode} className="udl-row">
-                    <span>
-                      {UDL_MODES_META[mode].icono} {UDL_MODES_META[mode].nombre}
-                    </span>
-                    <div className="udl-track">
-                      <div className={`udl-fill udl-${mode}`} style={{ width: `${Math.max(4, pct)}%` }} />
-                    </div>
-                    <strong className="metric-font">
-                      {formatDuration(ms)} ({pct}%)
-                    </strong>
-                  </div>
-                );
-              })}
+          {/* Barra Apilada de Distribución de Modos DUA */}
+          <div className="stacked-dua-section">
+            <div className="stacked-head">
+              <h3>Distribución de Modos DUA en Aula</h3>
+              <small className="metric-font">Total: {formatDuration(udlDistribution.totalMs)}</small>
+            </div>
+            <div className="stacked-bar" role="img" aria-label="Barra apilada de modos DUA">
+              {udlDistribution.entries.map((item) => (
+                <div
+                  key={item.mode}
+                  className={`stacked-seg seg-${item.mode}`}
+                  style={{ width: `${Math.max(item.ms > 0 ? 6 : 0, item.pct)}%` }}
+                  title={`${UDL_MODES_META[item.mode].nombre}: ${item.pct}% (${formatDuration(item.ms)})`}
+                />
+              ))}
+            </div>
+            <div className="stacked-legend">
+              {udlDistribution.entries.map((item) => (
+                <div key={item.mode} className="legend-item">
+                  <i className={`legend-dot seg-${item.mode}`} />
+                  <span>{UDL_MODES_META[item.mode].nombre}</span>
+                  <strong className="metric-font">{item.pct}%</strong>
+                </div>
+              ))}
             </div>
           </div>
         </article>
 
-        <article className="panel-card mesas-card">
-          <h2>Participación Interactiva por Mesa (Toca o pasa el cursor)</h2>
-          <p className="card-hint">
-            Codificación dual Okabe-Ito + forma geométrica. Selecciona una mesa para inspeccionar su
-            desglose de aportes y apoyos DUA.
+        <article className="notebook-card">
+          <h2>Comparativo por Mesa (Aportes Físicos y Turnos)</h2>
+          <p className="card-sub">
+            Toca o pasa el cursor sobre cada mesa para ver el desglose de apoyos DUA utilizados.
           </p>
 
-          <div className="mesa-bars-list">
+          <div className="mesa-compare-list">
             {MESAS_AULA.map((mesaId) => {
               const design = MESA_DESIGN[mesaId];
-              const count = tableBreakdown[mesaId].count;
-              const pct = Math.round((count / maxTableCount) * 100);
+              const stat = tableStats[mesaId];
+              const pct = Math.round((stat.captures / maxCaptures) * 100);
               const selected = inspectedMesa === mesaId;
+
               return (
                 <button
                   key={mesaId}
                   type="button"
-                  className={`mesa-bar-btn ${selected ? "selected" : ""}`}
+                  className={`mesa-comp-row ${selected ? "selected" : ""}`}
                   onMouseEnter={() => setInspectedMesa(mesaId)}
                   onFocus={() => setInspectedMesa(mesaId)}
                   onClick={() => setInspectedMesa(mesaId)}
                 >
-                  <div className="mesa-bar-label">
-                    <span className="mesa-id-wrap">
+                  <div className="mesa-comp-top">
+                    <span className="mesa-comp-id">
                       <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 20) }} />
                       <strong>{design.nombre}</strong>
                       <small>{design.shapeLabel}</small>
                     </span>
-                    <strong className="metric-font">{count} aportes</strong>
+                    <span className="mesa-comp-nums metric-font">
+                      {stat.captures} aportes · {stat.turns} turnos
+                    </span>
                   </div>
-                  <div className="mesa-bar-track">
+                  <div className="mesa-comp-track">
                     <div
-                      className="mesa-bar-fill"
+                      className="mesa-comp-fill"
                       style={{
-                        width: `${count > 0 ? Math.max(8, pct) : 0}%`,
+                        width: `${stat.captures > 0 ? Math.max(8, pct) : 0}%`,
                         backgroundColor: design.colorHex,
                       }}
                     />
@@ -530,92 +503,146 @@ export function App() {
             })}
           </div>
 
-          {/* Tarjeta de desglose dinámico de la mesa enfocada */}
           <div
-            className="mesa-inspector-box"
+            className="mesa-detail-strip"
             style={{
-              borderColor: inspectedMeta.colorHex,
-              backgroundColor: inspectedMeta.softBgHex,
+              borderColor: inspectedDesign.colorHex,
+              backgroundColor: inspectedDesign.softBgHex,
             }}
           >
-            <div className="inspector-head">
-              <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(inspectedMesa, 26) }} />
-              <div>
-                <strong>
-                  Desglose de {inspectedMeta.nombre} ({inspectedMeta.shapeLabel})
-                </strong>
-                <small>
-                  {inspectedDetail.count} interacciones registradas · 100% anónimo ({inspectedMesa})
-                </small>
-              </div>
+            <div className="detail-top">
+              <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(inspectedMesa, 24) }} />
+              <strong>
+                {inspectedDesign.nombre}: {inspectedStat.captures} capturas físicas ·{" "}
+                {inspectedStat.turns} turnos
+              </strong>
             </div>
-
-            <div className="inspector-udl-pills">
-              {(Object.keys(UDL_MODES_META) as UdlMode[]).map((mode) => (
-                <span key={mode} className="insp-pill">
-                  {UDL_MODES_META[mode].icono} {UDL_MODES_META[mode].nombre}:{" "}
-                  <strong className="metric-font">{inspectedDetail.udlCounts[mode]}</strong>
+            <div className="detail-dua-row">
+              {(Object.keys(UDL_MODES_META) as UdlMode[]).map((m) => (
+                <span key={m} className="detail-pill">
+                  {UDL_MODES_META[m].icono} {UDL_MODES_META[m].nombre}:{" "}
+                  <strong className="metric-font">{inspectedStat.udlCounts[m]}</strong>
                 </span>
               ))}
             </div>
-
-            {inspectedDetail.recentLabels.length > 0 && (
-              <div className="inspector-recent">
-                <span>Últimos aportes:</span> {inspectedDetail.recentLabels.join(" · ")}
-              </div>
-            )}
           </div>
         </article>
       </section>
 
-      {/* Línea de Tiempo de Momentos de Clase */}
-      <section className="panel-card timeline-section">
-        <div className="timeline-head">
-          <h2>Línea de Tiempo de Momentos de Clase y Enactment</h2>
-          <span className="metric-font">
-            Mostrando {Math.min(50, filteredEvents.length)} de {filteredEvents.length} registros
-          </span>
+      {/* Tabla de Bitácora Filtrable */}
+      <section className="notebook-card log-card">
+        <div className="log-head">
+          <h2>Bitácora de Eventos Anónimos</h2>
+          <div className="log-filters no-print">
+            <input
+              aria-label="Código de sala"
+              className="metric-font"
+              value={salaId}
+              onChange={(e) => setSalaId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, "") || "AULA-2B")}
+            />
+            <select
+              aria-label="Filtrar por nivel"
+              value={filterNivel}
+              onChange={(e) => setFilterNivel(e.target.value as NivelEducativo | "ALL")}
+            >
+              <option value="ALL">Todos los niveles</option>
+              {NIVELES_EDUCATIVOS.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.nombre}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filtrar por mesa"
+              value={filterMesa}
+              onChange={(e) => setFilterMesa(e.target.value as MesaId | "ALL")}
+            >
+              <option value="ALL">Todas las mesas</option>
+              {MESAS_AULA.map((m) => (
+                <option key={m} value={m}>
+                  {MESA_DESIGN[m].nombre}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filtrar por tipo de evento"
+              value={filterEventType}
+              onChange={(e) => setFilterEventType(e.target.value as EventTypeFilter)}
+            >
+              <option value="ALL">Todos los eventos</option>
+              {(Object.keys(EVENT_TYPE_LABELS) as EnactmentEvent["eventType"][]).map((et) => (
+                <option key={et} value={et}>
+                  {EVENT_TYPE_LABELS[et]}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn-refresh" onClick={() => void fetchD1Summary()}>
+              🔄
+            </button>
+          </div>
         </div>
 
         {filteredEvents.length === 0 ? (
-          <div className="empty-box">
-            Aún no hay eventos registrados en <strong>{salaId}</strong>. Usa <strong>TinkuTab</strong>{" "}
-            para escanear fichas, cambiar fases de clase o activar apoyos DUA.
+          <div className="empty-table">
+            Sin registros que coincidan con el filtro actual en <strong>{salaId}</strong>.
           </div>
         ) : (
-          <div className="timeline-list">
-            {filteredEvents.slice(0, 50).map((evt) => {
-              const area = getAreaById(evt.areaId);
-              const mesaMeta = evt.mesaId ? MESA_DESIGN[evt.mesaId] : null;
-              return (
-                <div key={evt.eventId} className="timeline-item">
-                  <span className="tl-time metric-font">
-                    {new Date(evt.timestamp).toLocaleTimeString("es-CL")}
-                  </span>
-                  <span className="tl-actor">
-                    {mesaMeta ? (
-                      <>
-                        <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(evt.mesaId!, 18) }} />
-                        <strong>{mesaMeta.nombre}</strong>
-                      </>
-                    ) : (
-                      <strong>👩‍🏫 Docente</strong>
-                    )}
-                  </span>
-                  <span className="tl-label">{evt.label}</span>
-                  <span className="tl-meta">
-                    <span className="tl-badge">{evt.nivel}</span>
-                    <span>
-                      {area.icono} {area.nombre}
-                    </span>
-                    <span className="tl-udl">{UDL_MODES_META[evt.udlMode].nombre}</span>
-                  </span>
-                </div>
-              );
-            })}
+          <div className="table-scroll">
+            <table className="evidence-table">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Actor / Mesa</th>
+                  <th>Tipo</th>
+                  <th>Nivel y Área</th>
+                  <th>Modo DUA</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredEvents.slice(0, 60).map((evt) => {
+                  const area = getAreaById(evt.areaId);
+                  const mesaDesign = evt.mesaId ? MESA_DESIGN[evt.mesaId] : null;
+                  return (
+                    <tr key={evt.eventId}>
+                      <td className="metric-font">
+                        {new Date(evt.timestamp).toLocaleTimeString("es-CL")}
+                      </td>
+                      <td>
+                        {mesaDesign ? (
+                          <span className="tbl-mesa">
+                            <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(evt.mesaId!, 16) }} />
+                            <strong>{mesaDesign.nombre}</strong>
+                          </span>
+                        ) : (
+                          <span>👩‍🏫 Docente</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className="tbl-type">{EVENT_TYPE_LABELS[evt.eventType]}</span>
+                      </td>
+                      <td>
+                        <strong>{evt.nivel}</strong> · {area.nombre}
+                      </td>
+                      <td>{UDL_MODES_META[evt.udlMode].nombre}</td>
+                      <td>{evt.label}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
+
+      {/* Pie exclusivo de Acta UTP impresa */}
+      <footer className="print-acta-footer">
+        <div>
+          <strong>Acta Pedagógica Anonimizada — TinkuAula (Cero PII)</strong>
+          <span>Emitida desde Observatorio UTP · tinkuguarida.app</span>
+        </div>
+        <div className="signature-line">Timbre / Firma Coordinación UTP: _________________________</div>
+      </footer>
     </div>
   );
 }

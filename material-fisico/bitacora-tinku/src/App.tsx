@@ -19,61 +19,62 @@ import {
 type PaperSize = "letter" | "a4";
 type WorkLayout = "lienzo" | "renglon_ancho" | "mixta";
 type ActionPictogramId = "observar" | "dibujar" | "escribir" | "contar";
+type PrintBatchMode = "single" | "batch_6";
 
 const ACTION_PICTOGRAMS: Record<
   ActionPictogramId,
   { id: ActionPictogramId; label: string; icon: string; subtitle: string }
 > = {
-  observar: {
-    id: "observar",
-    label: "Observar",
-    icon: "👀",
-    subtitle: "Mira con atención antes de responder",
-  },
-  dibujar: {
-    id: "dibujar",
-    label: "Dibujar",
-    icon: "🖍️",
-    subtitle: "Expresa tu idea con dibujos y colores",
-  },
-  escribir: {
-    id: "escribir",
-    label: "Escribir",
-    icon: "✏️",
-    subtitle: "Escribe con letra clara en la pauta",
-  },
-  contar: {
-    id: "contar",
-    label: "Contar",
-    icon: "🔢",
-    subtitle: "Cuenta, agrupa y registra cantidades",
-  },
+  observar: { id: "observar", label: "Observar", icon: "👀", subtitle: "Mira con atención antes de responder" },
+  dibujar: { id: "dibujar", label: "Dibujar", icon: "🖍️", subtitle: "Expresa tu idea con dibujos y colores" },
+  escribir: { id: "escribir", label: "Escribir", icon: "✏️", subtitle: "Escribe con letra clara en la pauta" },
+  contar: { id: "contar", label: "Contar", icon: "🔢", subtitle: "Cuenta, agrupa y registra cantidades" },
 };
 
-const WORK_LAYOUTS: Record<WorkLayout, { id: WorkLayout; label: string; nivelesHint: string }> = {
-  lienzo: {
+const QUICK_TEMPLATES: readonly {
+  id: WorkLayout;
+  title: string;
+  band: string;
+  nivelPreset: NivelEducativo;
+  actionPreset: ActionPictogramId;
+}[] = [
+  {
     id: "lienzo",
-    label: "Lienzo libre",
-    nivelesHint: "NT1 – NT2",
+    title: "Lienzo libre",
+    band: "NT1 – NT2",
+    nivelPreset: "NT2",
+    actionPreset: "dibujar",
   },
-  renglon_ancho: {
+  {
     id: "renglon_ancho",
-    label: "Renglón imprenta ancho",
-    nivelesHint: "1.° – 2.° Básico",
+    title: "Renglón imprenta punteado",
+    band: "1.° – 2.° Básico",
+    nivelPreset: "1B",
+    actionPreset: "escribir",
   },
-  mixta: {
+  {
     id: "mixta",
-    label: "Pauta mixta (dibujo + escritura)",
-    nivelesHint: "3.° – 4.° Básico",
+    title: "Pauta mixta (dibujo + escritura)",
+    band: "3.° – 4.° Básico",
+    nivelPreset: "3B",
+    actionPreset: "observar",
   },
-};
+];
 
-const CORNER_MARKERS = {
-  tl: 28,
-  tr: 29,
-  bl: 30,
-  br: 31,
-};
+/**
+ * Asigna 4 marcadores ArUco 4x4 únicos (esquinas TL/TR/BL/BR) propios para cada Mesa 1..6,
+ * dentro del diccionario DICT_4X4_50 (IDs 0..31).
+ */
+function getMesaCornerMarkers(mesaId: MesaId): { tl: number; tr: number; bl: number; br: number } {
+  const idx = MESAS_AULA.indexOf(mesaId);
+  const base = (idx * 4) % 24;
+  return {
+    tl: base,
+    tr: base + 1,
+    bl: base + 2,
+    br: base + 3,
+  };
+}
 
 function defaultLayoutForNivel(nivel: NivelEducativo): WorkLayout {
   if (nivel === "NT1" || nivel === "NT2") return "lienzo";
@@ -85,9 +86,9 @@ function ActionPictogramBadgeSvg({ actionId }: { actionId: ActionPictogramId }) 
   const meta = ACTION_PICTOGRAMS[actionId];
   return (
     <div className="sheet-action-pic">
-      <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="50" height="50" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#FFFDF8" stroke="#1E293B" strokeWidth="2.8" />
-        <text x="32" y="42" textAnchor="middle" fontSize="30">
+        <text x="32" y="42" textAnchor="middle" fontSize="29">
           {meta.icon}
         </text>
       </svg>
@@ -96,6 +97,158 @@ function ActionPictogramBadgeSvg({ actionId }: { actionId: ActionPictogramId }) 
         <span>{meta.subtitle}</span>
       </div>
     </div>
+  );
+}
+
+interface PrintableSheetProps {
+  mesaId: MesaId;
+  paperSize: PaperSize;
+  showMarginGuides: boolean;
+  nivelLabel: string;
+  areaIcon: string;
+  areaName: string;
+  missionTitle: string;
+  oaCodigo: string;
+  pistaUdl: string;
+  actionPic: ActionPictogramId;
+  customPrompt: string;
+  workLayout: WorkLayout;
+  pageNumber: number;
+  totalPages: number;
+  pageBreakBefore: boolean;
+}
+
+function PrintableMesaSheet({
+  mesaId,
+  paperSize,
+  showMarginGuides,
+  nivelLabel,
+  areaIcon,
+  areaName,
+  missionTitle,
+  oaCodigo,
+  pistaUdl,
+  actionPic,
+  customPrompt,
+  workLayout,
+  pageNumber,
+  totalPages,
+  pageBreakBefore,
+}: PrintableSheetProps) {
+  const mesaMeta = MESA_DESIGN[mesaId];
+  const corners = getMesaCornerMarkers(mesaId);
+
+  return (
+    <article
+      className={`sheet sheet-${paperSize} ${showMarginGuides ? "show-guides" : ""} ${pageBreakBefore ? "page-break" : ""}`}
+    >
+      {/* Guías visuales de margen editorial (solo en pantalla, ocultas al imprimir) */}
+      {showMarginGuides && <div className="screen-margin-guides no-print" aria-hidden="true" />}
+
+      {/* 4 Marcadores ArUco 4x4 propios de la mesa con zona silenciosa blanca de 4mm */}
+      <div className="corner-aruco tl" title={`ArUco #${corners.tl}`}>
+        <div className="aruco-quiet-4mm" dangerouslySetInnerHTML={{ __html: renderArucoSvg(corners.tl, 50) }} />
+        <span>ID {corners.tl}</span>
+      </div>
+      <div className="corner-aruco tr" title={`ArUco #${corners.tr}`}>
+        <div className="aruco-quiet-4mm" dangerouslySetInnerHTML={{ __html: renderArucoSvg(corners.tr, 50) }} />
+        <span>ID {corners.tr}</span>
+      </div>
+      <div className="corner-aruco bl" title={`ArUco #${corners.bl}`}>
+        <div className="aruco-quiet-4mm" dangerouslySetInnerHTML={{ __html: renderArucoSvg(corners.bl, 50) }} />
+        <span>ID {corners.bl}</span>
+      </div>
+      <div className="corner-aruco br" title={`ArUco #${corners.br}`}>
+        <div className="aruco-quiet-4mm" dangerouslySetInnerHTML={{ __html: renderArucoSvg(corners.br, 50) }} />
+        <span>ID {corners.br}</span>
+      </div>
+
+      <div className="sheet-inner">
+        <header className="sheet-header">
+          <div
+            className="sheet-mesa-banner"
+            style={{ borderColor: mesaMeta.colorHex, backgroundColor: mesaMeta.softBgHex }}
+          >
+            <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 34) }} />
+            <div>
+              <strong className="sheet-mesa-name">{mesaMeta.nombre}</strong>
+              <span className="sheet-mesa-shape">{mesaMeta.shapeLabel}</span>
+            </div>
+          </div>
+
+          <div className="sheet-title-meta">
+            <div className="sheet-tags">
+              <span className="sheet-pill">{nivelLabel}</span>
+              <span className="sheet-pill">
+                {areaIcon} {areaName}
+              </span>
+            </div>
+            <h2>{missionTitle}</h2>
+          </div>
+
+          <div className="sheet-date-box">
+            <div>Fecha: ____ / ____ / 202__</div>
+            <small>{oaCodigo}</small>
+          </div>
+        </header>
+
+        <section className="sheet-prompt-block">
+          <ActionPictogramBadgeSvg actionId={actionPic} />
+          <p className="sheet-andika-prompt">{customPrompt}</p>
+        </section>
+
+        <section className="sheet-work-area">
+          {workLayout === "lienzo" && (
+            <div className="work-lienzo">
+              <span className="work-watermark">Espacio libre para dibujar, pintar o pegar ideas (NT1–NT2)</span>
+            </div>
+          )}
+
+          {workLayout === "renglon_ancho" && (
+            <div className="work-renglones" aria-label="Pauta de renglón imprenta ancho con línea punteada central">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="wide-ruled-row">
+                  <div className="rule-top" />
+                  <div className="rule-mid-dashed" />
+                  <div className="rule-base" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {workLayout === "mixta" && (
+            <div className="work-mixta">
+              <div className="mixta-draw-box">
+                <span className="work-watermark">Esquema, dibujo o representación visual</span>
+              </div>
+              <div className="mixta-lines">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="standard-line-row" />
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="sheet-drop-row">
+          <div className="aruco-slot-box">
+            🎯 Apoya aquí la ficha ArUco 4×4 de {mesaMeta.nombre} para escanear con TinkuTab
+          </div>
+          <div className="udl-tip-box">
+            <strong>Apoyo DUA:</strong> {pistaUdl}
+          </div>
+        </section>
+
+        <footer className="sheet-footer">
+          <span>
+            Bitácora Tinku · {mesaMeta.nombre} ({mesaMeta.shapeLabel}) · Privacidad escolar (Cero PII)
+          </span>
+          <span>
+            Hoja {pageNumber}/{totalPages} · {paperSize === "letter" ? "Carta" : "A4"}
+          </span>
+        </footer>
+      </div>
+    </article>
   );
 }
 
@@ -110,9 +263,7 @@ export function App() {
   const areas = useMemo(() => getAreasForNivel(nivel), [nivel]);
   const [areaId, setAreaId] = useState<AreaCurricularId>(() => {
     const p = initialParams.get("asignatura") as AreaCurricularId | null;
-    const valid = getAreasForNivel(
-      (initialParams.get("nivel") as NivelEducativo) || "2B"
-    );
+    const valid = getAreasForNivel((initialParams.get("nivel") as NivelEducativo) || "2B");
     if (p && valid.some((a) => a.id === p)) return p;
     return valid[0]!.id;
   });
@@ -133,16 +284,19 @@ export function App() {
     [nivel]
   );
 
+  const [batchMode, setBatchMode] = useState<PrintBatchMode>("single");
   const [mesaId, setMesaId] = useState<MesaId>("mesa_1");
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
   const [workLayout, setWorkLayout] = useState<WorkLayout>(() => defaultLayoutForNivel(nivel));
   const [actionPic, setActionPic] = useState<ActionPictogramId>("dibujar");
   const [customPrompt, setCustomPrompt] = useState<string>(() => mission.consignaEstandar);
   const [includeCutoutPage, setIncludeCutoutPage] = useState(true);
+  const [showMarginGuides, setShowMarginGuides] = useState(true);
   const [udlView, setUdlView] = useState<UdlMode>("estandar");
   const [soundMuted, setSoundMuted] = useState(false);
 
-  const mesaMeta = MESA_DESIGN[mesaId];
+  const mesasToRender: readonly MesaId[] = batchMode === "batch_6" ? MESAS_AULA : [mesaId];
+  const totalPages = mesasToRender.length + (includeCutoutPage ? 1 : 0);
 
   const handleNivelChange = (nextNivel: NivelEducativo) => {
     setNivel(nextNivel);
@@ -155,6 +309,13 @@ export function App() {
       setMissionId(nextMissions[0].id);
       setCustomPrompt(nextMissions[0].consignaEstandar);
     }
+  };
+
+  const applyQuickTemplate = (tpl: (typeof QUICK_TEMPLATES)[number]) => {
+    setWorkLayout(tpl.id);
+    setActionPic(tpl.actionPreset);
+    handleNivelChange(tpl.nivelPreset);
+    playTinkuSound("phase_change", soundMuted);
   };
 
   const handleAreaChange = (nextArea: AreaCurricularId) => {
@@ -171,19 +332,14 @@ export function App() {
     setCustomPrompt(getMisionById(nextMissionId).consignaEstandar);
   };
 
-  const handlePrint = () => {
-    playTinkuSound("aruco_scan", soundMuted);
-    window.print();
-  };
-
   return (
-    <div className={`bitacora-shell paper-${paperSize}`} data-udl={udlView}>
-      {/* Barra lateral personalizadora (oculta 100% al imprimir con @media print) */}
-      <aside className="customizer-sidebar no-print">
+    <div className={`editorial-workbench paper-${paperSize}`} data-udl={udlView}>
+      {/* Panel Editorial Izquierdo (Oculto al Imprimir) */}
+      <aside className="editorial-sidebar no-print">
         <div className="sidebar-head">
-          <div className="sidebar-eyebrow">MATERIAL FÍSICO TANGIBLE · CERO PII</div>
+          <div className="sidebar-eyebrow">TALLER EDITORIAL · MATERIAL TANGIBLE</div>
           <h1>Bitácora Tinku</h1>
-          <p>Personaliza tu hoja tamaño Carta/A4 con vista previa en vivo y marcadores ArUco 4×4.</p>
+          <p>Diseña hojas tamaño Carta/A4 con zona silenciosa ArUco de 4 mm y lote de 6 mesas.</p>
         </div>
 
         <div className="sidebar-tools-row">
@@ -208,45 +364,85 @@ export function App() {
           >
             Alto Contraste
           </button>
-          <button
-            type="button"
-            className="mini-pill"
-            onClick={() => setSoundMuted((m) => !m)}
-            title="Silenciar sonido"
-          >
+          <button type="button" className="mini-pill" onClick={() => setSoundMuted((m) => !m)}>
             {soundMuted ? "🔇" : "🔔"}
           </button>
         </div>
 
-        {/* 1. Selector de Mesa 1 a 6 (Okabe-Ito + figura geométrica) */}
+        {/* Modo Individual vs Set Completo de 6 Mesas (Lote) */}
         <div className="control-section">
-          <span className="section-label">1. Mesa (Número + Figura Geométrica)</span>
-          <div className="mesa-selector-grid">
-            {MESAS_AULA.map((m) => {
-              const design = MESA_DESIGN[m];
-              const active = mesaId === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  className={active ? "mesa-pick active" : "mesa-pick"}
-                  style={{
-                    borderColor: active ? design.colorHex : undefined,
-                    backgroundColor: active ? design.softBgHex : undefined,
-                  }}
-                  onClick={() => setMesaId(m)}
-                >
-                  <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(m, 20) }} />
-                  <span>{design.nombre}</span>
-                </button>
-              );
-            })}
+          <span className="section-label">1. Modo de Tiraje Editorial</span>
+          <div className="batch-switch-row">
+            <button
+              type="button"
+              className={batchMode === "single" ? "batch-btn active" : "batch-btn"}
+              onClick={() => setBatchMode("single")}
+            >
+              📄 1 Ficha Individual
+            </button>
+            <button
+              type="button"
+              className={batchMode === "batch_6" ? "batch-btn active" : "batch-btn"}
+              onClick={() => {
+                setBatchMode("batch_6");
+                playTinkuSound("phase_change", soundMuted);
+              }}
+            >
+              📚 Set Completo (6 Mesas)
+            </button>
+          </div>
+
+          {batchMode === "single" ? (
+            <div className="mesa-selector-grid">
+              {MESAS_AULA.map((m) => {
+                const design = MESA_DESIGN[m];
+                const active = mesaId === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    className={active ? "mesa-pick active" : "mesa-pick"}
+                    style={{
+                      borderColor: active ? design.colorHex : undefined,
+                      backgroundColor: active ? design.softBgHex : undefined,
+                    }}
+                    onClick={() => setMesaId(m)}
+                  >
+                    <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(m, 18) }} />
+                    <span>{design.nombre}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="batch-summary-pill">
+              ✅ Generando <strong>6 hojas correlativas (Mesa 1 a Mesa 6)</strong>, cada una con su
+              figura geométrica y sus 4 marcadores ArUco 4×4 propios.
+            </div>
+          )}
+        </div>
+
+        {/* Plantillas Curriculares Rápidas por Tramo de Nivel */}
+        <div className="control-section">
+          <span className="section-label">2. Plantillas Rápidas por Nivel</span>
+          <div className="layout-picks">
+            {QUICK_TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                className={workLayout === tpl.id ? "layout-pick active" : "layout-pick"}
+                onClick={() => applyQuickTemplate(tpl)}
+              >
+                <strong>{tpl.title}</strong>
+                <small>{tpl.band}</small>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* 2. Currículum MINEDUC */}
+        {/* Currículum MINEDUC y Papel */}
         <div className="control-section">
-          <span className="section-label">2. Currículum MINEDUC</span>
+          <span className="section-label">3. Currículum MINEDUC y Formato</span>
           <div className="two-col-selects">
             <select
               aria-label="Nivel MINEDUC"
@@ -260,11 +456,11 @@ export function App() {
               ))}
             </select>
             <select
-              aria-label="Tamaño de papel"
+              aria-label="Tamaño hoja"
               value={paperSize}
               onChange={(e) => setPaperSize(e.target.value as PaperSize)}
             >
-              <option value="letter">Carta Chile (216×279 mm)</option>
+              <option value="letter">Carta (216×279 mm)</option>
               <option value="a4">A4 (210×297 mm)</option>
             </select>
           </div>
@@ -282,7 +478,7 @@ export function App() {
           </select>
 
           <select
-            aria-label="Misión pedagógica"
+            aria-label="Misión"
             value={missionId}
             onChange={(e) => handleMissionChange(e.target.value)}
           >
@@ -294,14 +490,14 @@ export function App() {
           </select>
         </div>
 
-        {/* 3. Consigna editable en Andika + Pictograma de acción */}
+        {/* Consigna Editable + Pictograma de Acción */}
         <div className="control-section">
-          <span className="section-label">3. Consigna Editable (Andika) y Pictograma</span>
+          <span className="section-label">4. Consigna (Andika) y Pictograma</span>
           <textarea
             rows={3}
             value={customPrompt}
             onChange={(e) => setCustomPrompt(e.target.value)}
-            aria-label="Consigna editable de la hoja"
+            aria-label="Consigna editable"
           />
           <div className="action-pic-grid">
             {(Object.keys(ACTION_PICTOGRAMS) as ActionPictogramId[]).map((id) => (
@@ -318,158 +514,83 @@ export function App() {
           </div>
         </div>
 
-        {/* 4. Selector de Pauta de Trabajo */}
+        {/* Opciones de Mesa de Corte */}
         <div className="control-section">
-          <span className="section-label">4. Pauta de Trabajo Escolar</span>
-          <div className="layout-picks">
-            {(Object.keys(WORK_LAYOUTS) as WorkLayout[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                className={workLayout === key ? "layout-pick active" : "layout-pick"}
-                onClick={() => setWorkLayout(key)}
-              >
-                <strong>{WORK_LAYOUTS[key].label}</strong>
-                <small>{WORK_LAYOUTS[key].nivelesHint}</small>
-              </button>
-            ))}
-          </div>
-
-          <label className="cutout-toggle">
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={showMarginGuides}
+              onChange={(e) => setShowMarginGuides(e.target.checked)}
+            />
+            <span>Mostrar guías de margen en pantalla</span>
+          </label>
+          <label className="check-row">
             <input
               type="checkbox"
               checked={includeCutoutPage}
               onChange={(e) => setIncludeCutoutPage(e.target.checked)}
             />
-            <span>Incluir Hoja 2 con Fichas Recortables ArUco 4×4</span>
+            <span>Añadir plancha de Fichas Recortables ArUco</span>
           </label>
         </div>
 
-        <button type="button" className="print-primary-btn" onClick={handlePrint}>
-          🖨️ Imprimir / Guardar PDF ({paperSize === "letter" ? "Carta" : "A4"})
+        <button
+          type="button"
+          className="print-primary-btn"
+          onClick={() => {
+            playTinkuSound("aruco_scan", soundMuted);
+            window.print();
+          }}
+        >
+          🖨️ Imprimir {batchMode === "batch_6" ? `Set Completo (${totalPages} hojas)` : `PDF (${totalPages} hojas)`}
         </button>
       </aside>
 
-      {/* Vista Previa en Vivo Tamaño Carta / A4 */}
-      <main className="preview-stage">
-        {/* HOJA 1: Bitácora Híbrida de Mesa */}
-        <article className={`sheet sheet-${paperSize}`}>
-          {/* 4 Marcadores ArUco 4x4 con margen blanco protegido (quiet zone) */}
-          <div className="corner-aruco tl" title="Fiducial ArUco #28">
-            <div className="aruco-quiet-zone" dangerouslySetInnerHTML={{ __html: renderArucoSvg(CORNER_MARKERS.tl, 52) }} />
-            <span>ID {CORNER_MARKERS.tl}</span>
-          </div>
-          <div className="corner-aruco tr" title="Fiducial ArUco #29">
-            <div className="aruco-quiet-zone" dangerouslySetInnerHTML={{ __html: renderArucoSvg(CORNER_MARKERS.tr, 52) }} />
-            <span>ID {CORNER_MARKERS.tr}</span>
-          </div>
-          <div className="corner-aruco bl" title="Fiducial ArUco #30">
-            <div className="aruco-quiet-zone" dangerouslySetInnerHTML={{ __html: renderArucoSvg(CORNER_MARKERS.bl, 52) }} />
-            <span>ID {CORNER_MARKERS.bl}</span>
-          </div>
-          <div className="corner-aruco br" title="Fiducial ArUco #31">
-            <div className="aruco-quiet-zone" dangerouslySetInnerHTML={{ __html: renderArucoSvg(CORNER_MARKERS.br, 52) }} />
-            <span>ID {CORNER_MARKERS.br}</span>
-          </div>
+      {/* Mesa de Corte Cálida (#EAE3D2) con Hojas a Escala Real */}
+      <main className="cutting-mat-stage">
+        <div className="mat-ruler-banner no-print">
+          <span>
+            Mesa de Corte Editorial · Formato{" "}
+            <strong>{paperSize === "letter" ? "Carta 216 × 279 mm" : "A4 210 × 297 mm"}</strong>
+          </span>
+          <span>
+            Zona silenciosa ArUco: <strong>4 mm</strong> · Total páginas: <strong>{totalPages}</strong>
+          </span>
+        </div>
 
-          <div className="sheet-inner">
-            {/* Encabezado con Mesa (Número + Figura Geométrica) — Cero PII */}
-            <header className="sheet-header">
-              <div className="sheet-mesa-banner" style={{ borderColor: mesaMeta.colorHex, backgroundColor: mesaMeta.softBgHex }}>
-                <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 34) }} />
-                <div>
-                  <strong className="sheet-mesa-name">{mesaMeta.nombre}</strong>
-                  <span className="sheet-mesa-shape">{mesaMeta.shapeLabel}</span>
-                </div>
-              </div>
+        {mesasToRender.map((mId, index) => (
+          <PrintableMesaSheet
+            key={mId}
+            mesaId={mId}
+            paperSize={paperSize}
+            showMarginGuides={showMarginGuides}
+            nivelLabel={nivelMeta.nombre}
+            areaIcon={area.icono}
+            areaName={area.nombre}
+            missionTitle={mission.titulo}
+            oaCodigo={mission.oaCodigo}
+            pistaUdl={mission.pistaUdl}
+            actionPic={actionPic}
+            customPrompt={customPrompt}
+            workLayout={workLayout}
+            pageNumber={index + 1}
+            totalPages={totalPages}
+            pageBreakBefore={index > 0}
+          />
+        ))}
 
-              <div className="sheet-title-meta">
-                <div className="sheet-tags">
-                  <span className="sheet-pill">{nivelMeta.nombre}</span>
-                  <span className="sheet-pill">
-                    {area.icono} {area.nombre}
-                  </span>
-                </div>
-                <h2>{mission.titulo}</h2>
-              </div>
-
-              <div className="sheet-date-box">
-                <div>Fecha: ____ / ____ / 202__</div>
-                <small>{mission.oaCodigo}</small>
-              </div>
-            </header>
-
-            {/* Bloque de Consigna en Andika grande + Pictograma de Acción */}
-            <section className="sheet-prompt-block">
-              <ActionPictogramBadgeSvg actionId={actionPic} />
-              <p className="sheet-andika-prompt">{customPrompt}</p>
-            </section>
-
-            {/* Pauta de Trabajo Dinámica según nivel */}
-            <section className="sheet-work-area">
-              {workLayout === "lienzo" && (
-                <div className="work-lienzo">
-                  <span className="work-watermark">Espacio libre para dibujar, pintar o pegar ideas (NT1–NT2)</span>
-                </div>
-              )}
-
-              {workLayout === "renglon_ancho" && (
-                <div className="work-renglones" aria-label="Pauta de renglón imprenta ancho con línea central punteada">
-                  {Array.from({ length: 6 }).map((_, idx) => (
-                    <div key={idx} className="wide-ruled-row">
-                      <div className="rule-top" />
-                      <div className="rule-mid-dashed" />
-                      <div className="rule-base" />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {workLayout === "mixta" && (
-                <div className="work-mixta">
-                  <div className="mixta-draw-box">
-                    <span className="work-watermark">Esquema, dibujo o representación visual</span>
-                  </div>
-                  <div className="mixta-lines">
-                    {Array.from({ length: 4 }).map((_, idx) => (
-                      <div key={idx} className="standard-line-row" />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* Zona de Ficha Física ArUco + Pie limpio */}
-            <section className="sheet-drop-row">
-              <div className="aruco-slot-box">
-                🎯 Apoya aquí la ficha ArUco 4×4 elegida por tu mesa para escanear con TinkuTab
-              </div>
-              <div className="udl-tip-box">
-                <strong>Apoyo DUA:</strong> {mission.pistaUdl}
-              </div>
-            </section>
-
-            <footer className="sheet-footer">
-              <span>Bitácora Tinku · TinkuAula (Privacidad escolar: cero nombres ni RUT)</span>
-              <span>Hoja 1/{includeCutoutPage ? 2 : 1} · {paperSize === "letter" ? "Carta" : "A4"}</span>
-            </footer>
-          </div>
-        </article>
-
-        {/* HOJA 2: Fichas Recortables Manipulativas ArUco 4x4 */}
+        {/* Plancha de Fichas Recortables Manipulativas ArUco 4x4 */}
         {includeCutoutPage && (
           <article className={`sheet sheet-${paperSize} page-break`}>
+            {showMarginGuides && <div className="screen-margin-guides no-print" aria-hidden="true" />}
             <div className="sheet-inner cutout-inner">
               <header className="sheet-header">
-                <div className="sheet-mesa-banner" style={{ borderColor: mesaMeta.colorHex, backgroundColor: mesaMeta.softBgHex }}>
-                  <span dangerouslySetInnerHTML={{ __html: renderMesaShapeSvg(mesaId, 30) }} />
-                  <div>
-                    <strong className="sheet-mesa-name">{mesaMeta.nombre}</strong>
-                    <span className="sheet-mesa-shape">Fichas ArUco 4×4</span>
-                  </div>
-                </div>
                 <div className="sheet-title-meta">
-                  <h2>Fichas Recortables · {mission.titulo}</h2>
+                  <div className="sheet-tags">
+                    <span className="sheet-pill">FICHAS TANGIBLES ARUCO 4×4</span>
+                    <span className="sheet-pill">{nivelMeta.nombre}</span>
+                  </div>
+                  <h2>{mission.titulo}</h2>
                   <small>Recortar por línea punteada ✂️ · Imprimir en cartulina mate (180–240 g)</small>
                 </div>
               </header>
@@ -487,11 +608,11 @@ export function App() {
                       </div>
                     </div>
                     <div
-                      className="cutout-aruco-protected"
-                      dangerouslySetInnerHTML={{ __html: renderArucoSvg(ficha.markerId, 146) }}
+                      className="aruco-quiet-4mm cutout-aruco"
+                      dangerouslySetInnerHTML={{ __html: renderArucoSvg(ficha.markerId, 144) }}
                     />
                     <div className="cutout-foot">
-                      <span>{mesaMeta.nombre}</span>
+                      <span>{batchMode === "batch_6" ? "Set Curso (Mesas 1–6)" : MESA_DESIGN[mesaId].nombre}</span>
                       <span>DICT_4X4_50 · #{ficha.markerId}</span>
                     </div>
                   </div>
@@ -500,7 +621,9 @@ export function App() {
 
               <footer className="sheet-footer">
                 <span>Bitácora Tinku · Material Manipulativo Imprimible</span>
-                <span>Hoja 2/2 · Margen blanco ArUco protegido</span>
+                <span>
+                  Hoja {totalPages}/{totalPages} · Zona silenciosa 4 mm verificada
+                </span>
               </footer>
             </div>
           </article>
