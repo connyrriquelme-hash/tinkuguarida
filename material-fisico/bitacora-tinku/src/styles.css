@@ -1,7 +1,18 @@
 :root {
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  color: #0f172a;
-  background: #e2e8f0;
+  --bg-paper: #FFFDF8;
+  --bg-card: #F6F1E7;
+  --bg-elevated: #FFFFFF;
+  --border-warm: #E5DEC9;
+  --ink-primary: #1E293B;
+  --ink-secondary: #475569;
+  --brand-tinku: #D95D39;
+  --accent-river: #1D6FA5;
+  --accent-forest: #2A7B5C;
+  --accent-sun: #C97A16;
+  --accent-lilac: #8E5EC6;
+  --font-reading: "Andika", system-ui, sans-serif;
+  --font-display: "Nunito", system-ui, sans-serif;
+  --font-metric: "Atkinson Hyperlegible", system-ui, sans-serif;
 }
 
 * {
@@ -10,100 +21,231 @@
 
 body {
   margin: 0;
-  background: #e2e8f0;
+  background: var(--bg-card);
+  color: var(--ink-primary);
+  font-family: var(--font-reading);
 }
 
-.config-bar {
-  max-width: 1120px;
-  margin: 1rem auto;
-  padding: 1.15rem 1.35rem;
-  border-radius: 16px;
-  background: #0f172a;
-  color: #f8fafc;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+.bitacora-shell {
+  display: grid;
+  grid-template-columns: 370px 1fr;
+  min-height: 100vh;
 }
 
-.config-head {
+/* Barra lateral personalizadora (oculta al imprimir) */
+.customizer-sidebar {
+  background: var(--bg-paper);
+  border-right: 2px solid var(--border-warm);
+  padding: 1.25rem;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 1rem;
-  margin-bottom: 1rem;
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
 }
 
-.config-head h1 {
-  margin: 0;
-  font-size: 1.35rem;
-  color: #38bdf8;
-}
-
-.config-head p {
-  margin: 0.25rem 0 0;
-  font-size: 0.88rem;
-  color: #cbd5e1;
-}
-
-.print-btn {
-  padding: 0.7rem 1.25rem;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, #0ea5e9, #22c55e);
-  color: #082f49;
+.sidebar-eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
   font-weight: 800;
-  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: var(--accent-lilac);
+}
+
+.sidebar-head h1 {
+  margin: 0.15rem 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+.sidebar-head p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.sidebar-tools-row {
+  display: flex;
+  gap: 0.28rem;
+  flex-wrap: wrap;
+}
+
+.mini-pill {
+  padding: 0.3rem 0.58rem;
+  border-radius: 9px;
+  border: 1.5px solid var(--border-warm);
+  background: var(--bg-card);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.config-grid {
+.mini-pill.active {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  border-color: var(--ink-primary);
+}
+
+.control-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-warm);
+}
+
+.section-label {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+.mesa-selector-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
-.config-grid label {
+.mesa-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 42px;
+  padding: 0.35rem 0.6rem;
+  border-radius: 12px;
+  border: 2px solid var(--border-warm);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.two-col-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.control-section select,
+.control-section textarea {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 2px solid var(--border-warm);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: var(--font-reading);
+  font-size: 0.88rem;
+}
+
+.action-pic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.pic-pick {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.76rem;
+  align-items: center;
+  padding: 0.42rem 0.25rem;
+  border-radius: 10px;
+  border: 2px solid var(--border-warm);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.pic-pick span {
+  font-size: 1.25rem;
+}
+
+.pic-pick.active {
+  background: #FDECE6;
+  border-color: var(--brand-tinku);
+  color: var(--brand-tinku);
+}
+
+.layout-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.layout-pick {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.52rem 0.72rem;
+  border-radius: 12px;
+  border: 2px solid var(--border-warm);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.layout-pick small {
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
+}
+
+.layout-pick.active {
+  background: #E8F4FA;
+  border-color: var(--accent-river);
+}
+
+.cutout-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: #94a3b8;
+  margin-top: 0.25rem;
 }
 
-.config-grid select {
-  padding: 0.48rem 0.6rem;
-  border-radius: 8px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
-  font-weight: 600;
+.print-primary-btn {
+  margin-top: auto;
+  min-height: 50px;
+  border-radius: 14px;
+  border: none;
+  background: var(--brand-tinku);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.96rem;
+  cursor: pointer;
 }
 
-.checkbox-field {
-  flex-direction: row !important;
-  align-items: center;
-  gap: 0.5rem !important;
-  color: #e2e8f0 !important;
-  padding-top: 1.1rem;
-}
-
-.sheets-stack {
+/* Vista Previa Tamaño Carta / A4 */
+.preview-stage {
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0.5rem 1rem 2.5rem;
+  gap: 1.75rem;
+  overflow-x: auto;
 }
 
 .sheet {
   position: relative;
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.18);
+  background: #FFFFFF;
+  color: #1E293B;
+  box-shadow: 0 14px 36px rgba(30, 41, 59, 0.16);
   overflow: hidden;
 }
 
-/* Carta chilena: 216mm x 279mm | A4: 210mm x 297mm */
 .sheet-letter {
   width: 216mm;
   min-height: 279mm;
@@ -114,267 +256,374 @@ body {
   min-height: 297mm;
 }
 
-.corner-marker {
+/* 4 Marcadores ArUco 4x4 con margen blanco protegido (quiet zone) */
+.corner-aruco {
   position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 9px;
-  font-weight: 800;
+  font-family: var(--font-metric);
+  font-size: 8.5px;
+  font-weight: 700;
   color: #334155;
   z-index: 2;
 }
 
-.corner-marker.tl {
-  top: 7mm;
-  left: 7mm;
+.aruco-quiet-zone {
+  padding: 3.5mm;
+  background: #FFFFFF;
+  border: 0.5px solid #E5DEC9;
+  line-height: 0;
 }
-.corner-marker.tr {
-  top: 7mm;
-  right: 7mm;
+
+.corner-aruco.tl {
+  top: 5mm;
+  left: 5mm;
 }
-.corner-marker.bl {
-  bottom: 7mm;
-  left: 7mm;
+.corner-aruco.tr {
+  top: 5mm;
+  right: 5mm;
 }
-.corner-marker.br {
-  bottom: 7mm;
-  right: 7mm;
+.corner-aruco.bl {
+  bottom: 5mm;
+  left: 5mm;
+}
+.corner-aruco.br {
+  bottom: 5mm;
+  right: 5mm;
 }
 
 .sheet-inner {
-  padding: 25mm 20mm 24mm;
+  padding: 28mm 22mm 26mm;
   display: flex;
   flex-direction: column;
   min-height: inherit;
-  gap: 5mm;
+  gap: 4.5mm;
 }
 
 .cutout-inner {
-  padding: 14mm 15mm;
+  padding: 14mm 16mm;
 }
 
 .sheet-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 4mm;
-  padding-bottom: 3mm;
-  border-bottom: 2px solid #0f172a;
+  padding-bottom: 3.5mm;
+  border-bottom: 2px solid #1E293B;
 }
 
-.sheet-brand {
+.sheet-mesa-banner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 2.5mm;
+  padding: 2mm 3.5mm;
+  border-radius: 10px;
+  border: 2.5px solid #1E293B;
 }
 
-.sheet-logo {
-  font-weight: 900;
+.sheet-mesa-name {
+  display: block;
+  font-family: var(--font-display);
   font-size: 13pt;
-  letter-spacing: 0.04em;
-  padding: 1.5mm 3mm;
-  background: #0f172a;
-  color: #ffffff;
-  border-radius: 4px;
-}
-
-.sheet-meta-tag {
-  font-size: 9.5pt;
-  font-weight: 700;
-  padding: 1mm 2.5mm;
-  border: 1.5px solid #334155;
-  border-radius: 4px;
-}
-
-.sheet-anon-box {
-  text-align: right;
-  font-size: 9.5pt;
-  line-height: 1.45;
-}
-
-.sheet-mission h2 {
-  margin: 0 0 2mm;
-  font-size: 16pt;
-}
-
-.sheet-oa {
-  font-size: 9pt;
-  color: #334155;
-  margin-bottom: 3mm;
-}
-
-.sheet-prompt {
-  margin: 0;
-  font-size: 11.5pt;
-  line-height: 1.45;
-  padding: 3mm 4mm;
-  background: #f8fafc;
-  border-left: 4px solid #0ea5e9;
-}
-
-.sheet-easy-steps {
-  margin: 0;
-  padding: 3mm 4mm 3mm 10mm;
-  background: #f8fafc;
-  border: 1.5px solid #0f172a;
-  font-size: 12.5pt;
-  line-height: 1.65;
-  font-weight: 600;
-}
-
-.sheet-pictograms {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3mm;
-  margin-top: 3mm;
-}
-
-.sheet-pic-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 3mm 2mm;
-  border: 2px solid #0f172a;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.sheet-pic-ico {
-  font-size: 24pt;
   line-height: 1.1;
 }
 
-.sheet-pic-txt {
-  margin-top: 1.5mm;
+.sheet-mesa-shape {
+  display: block;
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: #475569;
+}
+
+.sheet-title-meta {
+  flex: 1;
+}
+
+.sheet-tags {
+  display: flex;
+  gap: 2mm;
+  margin-bottom: 1.5mm;
+}
+
+.sheet-pill {
+  font-family: var(--font-display);
   font-size: 8.5pt;
   font-weight: 800;
+  padding: 0.8mm 2.5mm;
+  border-radius: 999px;
+  background: #F6F1E7;
+  border: 1px solid #E5DEC9;
+}
+
+.sheet-title-meta h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14.5pt;
+  line-height: 1.2;
+}
+
+.sheet-date-box {
+  text-align: right;
+  font-family: var(--font-metric);
+  font-size: 9pt;
+}
+
+.sheet-date-box small {
+  display: block;
+  color: #475569;
+  font-size: 7.5pt;
+  margin-top: 1mm;
+}
+
+/* Bloque Consigna en Andika grande + Pictograma de Acción */
+.sheet-prompt-block {
+  display: grid;
+  grid-template-columns: 50mm 1fr;
+  gap: 4mm;
+  align-items: center;
+  padding: 3.5mm 4mm;
+  border-radius: 10px;
+  background: #FFFDF8;
+  border: 2px solid #E5DEC9;
+}
+
+.sheet-action-pic {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  padding-right: 3mm;
+  border-right: 1.5px dashed #CBD5E1;
+}
+
+.sheet-action-pic strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 11.5pt;
   text-transform: uppercase;
 }
 
-.workspace-zone {
+.sheet-action-pic span {
+  display: block;
+  font-size: 7.8pt;
+  color: #475569;
+  line-height: 1.25;
+}
+
+.sheet-andika-prompt {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 13pt;
+  line-height: 1.55;
+  color: #1E293B;
+}
+
+/* Pautas de Trabajo */
+.sheet-work-area {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2mm;
 }
 
-.zone-label {
-  font-size: 10pt;
-  font-weight: 700;
-}
-
-.drawing-canvas-box {
+.work-lienzo {
   flex: 1;
-  min-height: 78mm;
-  border: 2px solid #0f172a;
-  border-radius: 8px;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-  background-size: 6mm 6mm;
-}
-
-.token-drop-zone {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 4mm;
-  align-items: stretch;
-}
-
-.drop-slot {
-  min-height: 36mm;
-  border: 2.5px dashed #0f172a;
+  min-height: 112mm;
+  border: 2px solid #1E293B;
   border-radius: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 3mm;
+}
+
+.work-watermark {
+  font-size: 8.5pt;
+  color: #94A3B8;
+  font-style: italic;
+}
+
+.work-renglones {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5.5mm;
+  padding: 4mm 2mm;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+}
+
+.wide-ruled-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5.5mm;
+}
+
+.rule-top {
+  border-bottom: 1.2px solid #94A3B8;
+}
+
+.rule-mid-dashed {
+  border-bottom: 1.4px dashed #94A3B8;
+}
+
+.rule-base {
+  border-bottom: 2px solid #1E293B;
+}
+
+.work-mixta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5mm;
+}
+
+.mixta-draw-box {
+  height: 62mm;
+  border: 2px solid #1E293B;
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 2.5mm;
+}
+
+.mixta-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8mm;
+  padding: 4mm 1mm;
+}
+
+.standard-line-row {
+  border-bottom: 1.5px solid #475569;
+  height: 1px;
+}
+
+.sheet-drop-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 4mm;
+}
+
+.aruco-slot-box {
+  min-height: 28mm;
+  border: 2px dashed #1E293B;
+  border-radius: 10px;
+  padding: 3mm;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 4mm;
-  font-size: 9.5pt;
-  font-weight: 700;
-  color: #334155;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 9.2pt;
 }
 
-.teacher-tip {
-  padding: 3.5mm;
-  border: 1.5px solid #94a3b8;
+.udl-tip-box {
+  padding: 3mm 3.5mm;
   border-radius: 10px;
-  background: #f8fafc;
-  font-size: 9pt;
+  background: #FFFDF8;
+  border: 1.5px solid #E5DEC9;
+  font-size: 8.8pt;
   line-height: 1.45;
 }
 
 .sheet-footer {
   margin-top: auto;
-  padding-top: 2.5mm;
-  border-top: 1px solid #cbd5e1;
+  padding-top: 2mm;
+  border-top: 1px solid #CBD5E1;
   display: flex;
   justify-content: space-between;
-  font-size: 8pt;
+  font-size: 7.8pt;
   color: #475569;
 }
 
-.cutout-instructions {
-  margin: 0;
-  font-size: 9.5pt;
-  color: #334155;
-}
-
+/* Hoja 2: Fichas recortables */
 .cutout-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6mm;
-  margin-top: 2mm;
+  margin-top: 3mm;
 }
 
 .cutout-card {
-  border: 2px dashed #0f172a;
+  border: 2px dashed #1E293B;
   border-radius: 10px;
   padding: 4mm;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2.5mm;
-  background: #ffffff;
 }
 
-.cutout-top {
+.cutout-head {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 3mm;
   padding-bottom: 2mm;
-  border-bottom: 3px solid #0ea5e9;
+  border-bottom: 3px solid #D95D39;
 }
 
-.cutout-icon {
-  font-size: 22pt;
+.cutout-ico {
+  font-size: 20pt;
 }
 
-.cutout-title {
-  font-size: 11pt;
-  font-weight: 800;
+.cutout-head strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 10.5pt;
 }
 
-.cutout-sub {
-  font-size: 8pt;
+.cutout-head small {
+  font-size: 7.8pt;
   color: #475569;
-  font-weight: 700;
 }
 
-.cutout-aruco {
-  padding: 2mm;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
+.cutout-aruco-protected {
+  padding: 4mm;
+  background: #FFFFFF;
+  border: 1px solid #E5DEC9;
+  line-height: 0;
 }
 
 .cutout-foot {
   width: 100%;
   display: flex;
   justify-content: space-between;
+  font-family: var(--font-metric);
   font-size: 8pt;
   font-weight: 700;
-  color: #334155;
+}
+
+/* Modos DUA globales en barra lateral */
+[data-udl="alto_contraste"] .customizer-sidebar {
+  background: #FFF9DB !important;
+  color: #090D16 !important;
+  border-right: 3px solid #090D16 !important;
+  font-family: var(--font-metric) !important;
+}
+
+[data-udl="lectura_facil"] .customizer-sidebar {
+  font-size: 1.2rem;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 1120px) {
+  .bitacora-shell {
+    grid-template-columns: 1fr;
+  }
+  .customizer-sidebar {
+    position: static;
+    max-height: none;
+    border-right: none;
+    border-bottom: 2px solid var(--border-warm);
+  }
 }
 
 @media print {
@@ -382,21 +631,35 @@ body {
     margin: 0;
   }
   body {
-    background: #ffffff;
+    background: #FFFFFF !important;
+  }
+  .bitacora-shell {
+    display: block !important;
   }
   .no-print {
     display: none !important;
   }
-  .sheets-stack {
-    padding: 0;
-    gap: 0;
+  .preview-stage {
+    padding: 0 !important;
+    gap: 0 !important;
+    display: block !important;
   }
   .sheet {
-    box-shadow: none;
-    margin: 0;
+    box-shadow: none !important;
+    margin: 0 !important;
     page-break-inside: avoid;
   }
   .page-break {
     page-break-before: always;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

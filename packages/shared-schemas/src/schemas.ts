@@ -96,12 +96,19 @@ export const SceneTypeSchema = z.enum([
 export const ClientRoleSchema = z.enum(["proyector", "tinkutab", "observatorio"]);
 export type ClientRole = z.infer<typeof ClientRoleSchema>;
 
+export const ClassPhaseSchema = z.enum(["inicio", "exploracion", "cierre"]);
+
 export const SceneActionKindSchema = z.enum([
   "toggle_pause",
   "trigger_hint",
   "read_prompt",
   "reset_scene",
   "celebrate",
+  "set_phase_inicio",
+  "set_phase_exploracion",
+  "set_phase_cierre",
+  "attention_bell",
+  "turn_change",
 ]);
 export type SceneActionKind = z.infer<typeof SceneActionKindSchema>;
 
@@ -171,6 +178,9 @@ export const SessionStateSchema = z
     collectiveScore: z.number().nonnegative(),
     celebrationTick: z.number().int().nonnegative(),
     readPromptTick: z.number().int().nonnegative(),
+    classPhase: ClassPhaseSchema.default("exploracion"),
+    attentionTick: z.number().int().nonnegative().default(0),
+    turnTick: z.number().int().nonnegative().default(0),
     lastVoiceFeedback: z.string().max(240).nullable(),
     tables: TablesMapSchema,
     recentContributions: z.array(TableContributionSchema).max(30),
@@ -356,6 +366,9 @@ export function createInitialSessionState(
     collectiveScore: 0,
     celebrationTick: 0,
     readPromptTick: 0,
+    classPhase: "inicio",
+    attentionTick: 0,
+    turnTick: 0,
     lastVoiceFeedback: null,
     tables: createEmptyTables(),
     recentContributions: [],
@@ -541,6 +554,29 @@ export function reduceSessionState(
       } else if (msg.action === "celebrate") {
         next = { ...next, celebrationTick: prev.celebrationTick + 1, lastVoiceFeedback: "¡Celebración colectiva del curso!" };
         label = "Celebración colectiva";
+      } else if (msg.action === "set_phase_inicio") {
+        next = { ...next, classPhase: "inicio", lastVoiceFeedback: "Momento de clase: 1. Inicio" };
+        label = "Fase: 1. Inicio";
+      } else if (msg.action === "set_phase_exploracion") {
+        next = { ...next, classPhase: "exploracion", lastVoiceFeedback: "Momento de clase: 2. Exploración" };
+        label = "Fase: 2. Exploración";
+      } else if (msg.action === "set_phase_cierre") {
+        next = { ...next, classPhase: "cierre", lastVoiceFeedback: "Momento de clase: 3. Cierre" };
+        label = "Fase: 3. Cierre";
+      } else if (msg.action === "attention_bell") {
+        next = {
+          ...next,
+          attentionTick: prev.attentionTick + 1,
+          lastVoiceFeedback: "🔔 Campana amable: atención al frente, por favor",
+        };
+        label = "Campana de Atención Amable";
+      } else if (msg.action === "turn_change") {
+        next = {
+          ...next,
+          turnTick: prev.turnTick + 1,
+          lastVoiceFeedback: "🔄 Cambio de turno: pasamos el turno en cada mesa",
+        };
+        label = "Cambio de Turno";
       } else if (msg.action === "reset_scene") {
         next = {
           ...next,
