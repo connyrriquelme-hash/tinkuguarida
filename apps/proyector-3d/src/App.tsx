@@ -25,6 +25,11 @@ function getSalaFromUrl(): string {
   return params.get("sala") ?? "sala-tinku-1";
 }
 
+function isPreviewMode(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("preview") === "1";
+}
+
 function speakEsCl(text: string, enabled: boolean, onSpeaking: (speaking: boolean) => void): void {
   if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
@@ -49,10 +54,11 @@ function speakEsCl(text: string, enabled: boolean, onSpeaking: (speaking: boolea
 
 export function App() {
   const [salaId] = useState<string>(getSalaFromUrl);
+  const [preview] = useState<boolean>(isPreviewMode);
   const [state, setState] = useState<SessionState>(() => createInitialSessionState(salaId));
   const [status, setStatus] = useState<TransportStatus>("connecting");
   const [pendingQueue, setPendingQueue] = useState(0);
-  const [audioUnlocked, setAudioUnlocked] = useState(true);
+  const [audioUnlocked, setAudioUnlocked] = useState(() => !isPreviewMode());
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const clientRef = useRef<TinkuSyncClient | null>(null);
@@ -82,8 +88,9 @@ export function App() {
     return () => client.close();
   }, [salaId]);
 
-  // Síntesis de voz automática (es-CL) al solicitar lectura o cambiar misión
+  // Síntesis de voz automática (es-CL) al solicitar lectura o cambiar misión (silenciada en ?preview=1)
   useEffect(() => {
+    if (preview) return;
     const readText =
       state.udlMode === "lectura_facil"
         ? mission.consignaLecturaFacil.join(" ")
@@ -100,7 +107,7 @@ export function App() {
         setIsSpeaking
       );
     }
-  }, [state.readPromptTick, state.missionId, state.udlMode, state.ttsEnabled, audioUnlocked, mission]);
+  }, [preview, state.readPromptTick, state.missionId, state.udlMode, state.ttsEnabled, audioUnlocked, mission]);
 
   const switchUdlDirect = (mode: UdlMode) => {
     clientRef.current?.send({

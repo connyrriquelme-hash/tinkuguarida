@@ -13,6 +13,9 @@ import type { Env } from "./env.js";
 export { AulaRoom } from "./aula-room.js";
 
 const PRODUCTION_ALLOWED_ORIGINS = new Set<string>([
+  "https://tinkuguarida.app",
+  "https://www.tinkuguarida.app",
+  "https://tinkuguarida-portal.pages.dev",
   "https://proyector.tinkuguarida.app",
   "https://tab.tinkuguarida.app",
   "https://utp.tinkuguarida.app",
@@ -23,7 +26,7 @@ const PRODUCTION_ALLOWED_ORIGINS = new Set<string>([
   "https://tinkuguarida-bitacora.pages.dev",
 ]);
 
-const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):(5173|5174|5175|5176)$/;
+const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):(5173|5174|5175|5176|5177)$/;
 
 function resolveAllowedOrigin(request: Request, env: Env): string | null {
   const origin = request.headers.get("Origin");

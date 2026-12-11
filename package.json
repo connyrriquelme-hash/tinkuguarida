@@ -13,6 +13,7 @@
     "dev:tinkutab": "pnpm --filter @tinkuaula/tinkutab dev",
     "dev:observatorio": "pnpm --filter @tinkuaula/observatorio-utp dev",
     "dev:bitacora": "pnpm --filter @tinkuaula/bitacora-tinku dev",
+    "dev:portal": "pnpm --filter @tinkuaula/portal dev",
     "build": "pnpm -r --workspace-concurrency=4 build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test"

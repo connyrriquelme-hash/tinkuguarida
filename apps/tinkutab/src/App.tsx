@@ -47,6 +47,10 @@ interface SpeechWindow extends Window {
 }
 
 export function App() {
+  const [isPreview] = useState<boolean>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("preview") === "1";
+  });
   const [salaId, setSalaId] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get("sala") ?? "sala-tinku-1";
@@ -99,8 +103,9 @@ export function App() {
     return () => client.close();
   }, [salaId]);
 
-  // Screen Wake Lock API (evita que el celular o M5Stack TAB5 suspenda la pantalla en clase)
+  // Screen Wake Lock API (evita que el celular o M5Stack TAB5 suspenda la pantalla en clase; desactivado en ?preview=1)
   const acquireWakeLock = useCallback(async () => {
+    if (isPreview) return;
     try {
       const nav = navigator as Navigator & {
         wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
@@ -111,7 +116,7 @@ export function App() {
     } catch {
       setWakeLockActive(false);
     }
-  }, []);
+  }, [isPreview]);
 
   const toggleWakeLock = async () => {
     if (wakeLockActive && wakeLockRef.current) {
@@ -243,6 +248,10 @@ export function App() {
 
   const startCamera = async () => {
     setCameraError(null);
+    if (isPreview) {
+      setCameraError("Vista previa (?preview=1): abre TinkuTab en pantalla completa para usar la cámara.");
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError("Este navegador no expone cámara. Usa el simulador táctil de fichas.");
       return;
@@ -354,6 +363,10 @@ export function App() {
   );
 
   const togglePushToTalk = () => {
+    if (isPreview) {
+      setVoiceFeedback("Vista previa (?preview=1): abre TinkuTab en pantalla completa para usar el micrófono.");
+      return;
+    }
     const win = window as SpeechWindow;
     const SpeechCtor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
 
